@@ -225,7 +225,11 @@ function updateOpacitySliderVisual(opacityVal: number | undefined): void {
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
-  for (const cat of catList) {
+  const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+  const visibleCatList = beagle && !catList.some((cat) => cat.id === 'beagle')
+    ? [...catList, beagle]
+    : catList;
+  for (const cat of visibleCatList) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'breed-pill';
@@ -815,7 +819,10 @@ async function bootstrap(): Promise<void> {
     settings = loadedSettings;
     adminStatus = loadedAdmin;
     if (Array.isArray(loadedCats) && loadedCats.length > 0) {
-      catList = loadedCats;
+      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+      catList = loadedCats.some((cat) => cat.id === 'beagle') || !beagle
+        ? loadedCats
+        : [...loadedCats, beagle];
     }
     if (ver) {
       currentAppVersion = ver;
@@ -852,6 +859,7 @@ async function bootstrap(): Promise<void> {
       { ...DEFAULT_BUILTIN_CATS[0], id: 'tuxedo', name: '奶牛猫', emoji: '🐄', accentColor: '#d0d7de' },
       { ...DEFAULT_BUILTIN_CATS[0], id: 'siamese', name: '暹罗猫', emoji: '☕', accentColor: '#c9a679' },
       DEFAULT_BUILTIN_CATS[2],
+      DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle')!,
     ];
   }
   syncUI();
@@ -942,7 +950,10 @@ async function bootstrap(): Promise<void> {
 
   await listen<CatSkinConfig[]>('kuro-cats', (ev) => {
     if (Array.isArray(ev.payload) && ev.payload.length > 0) {
-      catList = ev.payload;
+      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+      catList = ev.payload.some((cat) => cat.id === 'beagle') || !beagle
+        ? ev.payload
+        : [...ev.payload, beagle];
       syncUI();
     }
   });
@@ -977,7 +988,10 @@ async function bootstrap(): Promise<void> {
       ]);
       settings = latestSettings;
       if (Array.isArray(latestCats) && latestCats.length > 0) {
-        catList = latestCats;
+        const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+        catList = latestCats.some((cat) => cat.id === 'beagle') || !beagle
+          ? latestCats
+          : [...latestCats, beagle];
       }
       if (cachedUpd) {
         cachedUpdateInfo = cachedUpd;

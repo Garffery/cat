@@ -389,4 +389,17 @@ export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
     accentColor: '#5cc8ff',
     accentSideColor: '#2563eb',
   },
+  {
+    id: 'beagle',
+    name: '比格塑',
+    emoji: '🐶',
+    builtin: true,
+    furColor: '#c99b62',
+    furSecondaryColor: '#fffaf2',
+    outlineColor: '#171313',
+    eyeColorTop: '#171313',
+    eyeColorBottom: '#171313',
+    accentColor: '#d9a86f',
+    accentSideColor: '#9a693a',
+  },
 ];

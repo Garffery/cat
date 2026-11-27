@@ -10,6 +10,7 @@ import {
 import { catAudio } from './audio';
 import { resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catSkins';
 import { DaFeiYuRenderer, type DaFeiYuLayout } from './dafeiyuRenderer';
+import beagleImageUrl from './assets/beagle/beagle.png';
 
 export const LOGICAL_W = 420;
 export const LOGICAL_H = 440;
@@ -256,6 +257,8 @@ export class KuroCatEngine {
   public onAfterRender: (() => void) | null = null;
   public catBreed: CatBreed = 'black';
   public customSkin: ResolvedSkin | null = null;
+  private readonly beagleImage = new Image();
+  private beagleImageReady = false;
   public keyboardLayout: KeyboardLayoutId = '65';
   public keyboardOrientation: KeyboardOrientation = 'cat';
   public tailKeyMode: TailKeyMode = 'smart';
@@ -1247,6 +1250,12 @@ export class KuroCatEngine {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not initialize 2D canvas context');
     this.ctx = ctx;
+
+    this.beagleImage.onload = () => {
+      this.beagleImageReady = true;
+      this.wakeAction();
+    };
+    this.beagleImage.src = beagleImageUrl;
 
     for (const k of KEYBOARD_KEYS_65) {
       this.keyAnims.set(k.id, { pressed: false, pressAmount: 0, lastHitAt: -10000 });
@@ -3589,6 +3598,20 @@ export class KuroCatEngine {
       ctx.translate(-pivotX, -pivotY);
     }
 
+    // Bitmap companion skin: keep the original keyboard, bubbles, dragging and edge-peek
+    // interaction, while replacing the procedural cat silhouette with the supplied character.
+    if (this.customSkin?.id === 'beagle') {
+      this.drawBeagleBody(ctx, breath);
+      this.drawCatAliveFx(ctx, performance.now(), breath);
+      ctx.restore();
+      if (this.showKeyBubbles && !this.privacyMode && peekP < 0.4) {
+        this.drawKeyBubbles(ctx);
+        this.drawMouseBadges(ctx);
+      }
+      ctx.restore();
+      return;
+    }
+
     // Layer 2: Plush cat tail (tucks away cleanly when peeking from edge!)
     if (peekP < 0.55) {
       ctx.save();
@@ -3619,6 +3642,20 @@ export class KuroCatEngine {
       this.drawMouseBadges(ctx);
     }
 
+    ctx.restore();
+  }
+
+  private drawBeagleBody(ctx: CanvasRenderingContext2D, breath: number): void {
+    if (!this.beagleImageReady || !this.beagleImage.naturalWidth) return;
+    const width = 258;
+    const height = 258;
+    const x = this.catCenterX - width * 0.5;
+    const y = this.catTopY - 8 + breath * 0.9;
+    ctx.save();
+    ctx.translate(this.catCenterX, y + height * 0.5);
+    ctx.scale(1 + breath * 0.002, 1 - breath * 0.002);
+    ctx.translate(-this.catCenterX, -(y + height * 0.5));
+    ctx.drawImage(this.beagleImage, x, y, width, height);
     ctx.restore();
   }
 

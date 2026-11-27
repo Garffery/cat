@@ -152,7 +152,7 @@ let settings: AppSettings = {
   soundEnabled: true,
   typingSoundEnabled: false,
   autostart: false,
-  catBreed: 'black',
+  catBreed: 'beagle',
   mcpEnabled: true,
   mcpPort: 27420,
   keyboardLayout: '65',
@@ -464,7 +464,11 @@ function formatHeaderCatName(cat: CatSkinConfig): string {
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
-  for (const cat of catList) {
+  const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+  const visibleCatList = beagle && !catList.some((cat) => cat.id === 'beagle')
+    ? [...catList, beagle]
+    : catList;
+  for (const cat of visibleCatList) {
     const btn = document.createElement('button');
     btn.className = 'breed-pill';
     btn.dataset.breed = cat.id;
@@ -1141,7 +1145,10 @@ async function bootstrap(): Promise<void> {
     adminStatus = loadedAdmin;
     lastKnownLockState = settings.clickThroughLocked;
     if (Array.isArray(loadedCats) && loadedCats.length > 0) {
-      catList = loadedCats;
+      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+      catList = loadedCats.some((cat) => cat.id === 'beagle') || !beagle
+        ? loadedCats
+        : [...loadedCats, beagle];
     }
     if (loadedVer) {
       appVersion = loadedVer;
@@ -1150,9 +1157,20 @@ async function bootstrap(): Promise<void> {
     if (resolvedLoc) {
       resolvedBackendLocale = resolvedLoc;
     }
+    const previewBreed = new URLSearchParams(window.location.search).get('breed');
+    if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
+      settings.catBreed = previewBreed;
+      settings.renderMode = '3d';
+    }
     syncMenuUI();
   } catch (err) {
     console.error('Failed to load settings or cats:', err);
+    const previewBreed = new URLSearchParams(window.location.search).get('breed');
+    if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
+      settings.catBreed = previewBreed;
+      settings.renderMode = '3d';
+      syncMenuUI();
+    }
   }
 
   await listen<UpdateProgressEvent>('kuro-update-status', (ev) => {
@@ -1297,7 +1315,10 @@ async function bootstrap(): Promise<void> {
 
   await listen<CatSkinConfig[]>('kuro-cats', (ev) => {
     if (Array.isArray(ev.payload) && ev.payload.length > 0) {
-      catList = ev.payload;
+      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
+      catList = ev.payload.some((cat) => cat.id === 'beagle') || !beagle
+        ? ev.payload
+        : [...ev.payload, beagle];
       syncMenuUI();
     }
   });
