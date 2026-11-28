@@ -26,10 +26,6 @@ import {
   mix,
   smoothstep,
 } from './keyboard3d';
-import beagleImageUrl from './assets/beagle/beagle.png';
-import beagleTypingImageUrl from './assets/beagle/beagle-typing.png';
-import beagleMouseImageUrl from './assets/beagle/beagle-mouse.png';
-import beagleBarkImageUrl from './assets/beagle/beagle-bark.png';
 
 export type CollarColorId = 'none' | 'red' | 'blue' | 'pink' | 'green';
 
@@ -606,16 +602,17 @@ export class KuroCatEngine3D {
   private readonly furSystem = new FurShaderSystem();
 
   private readonly catRoot = new THREE.Group();
-  private readonly beagleSprite: THREE.Sprite;
-  private readonly beagleTextures: Record<'idle' | 'typing' | 'mouse' | 'bark', THREE.Texture>;
-  private beagleFrame: 'idle' | 'typing' | 'mouse' | 'bark' = 'idle';
   private beagleMode = false;
   private readonly beagleGroup = new THREE.Group();
   private readonly beagleHeadGroup = new THREE.Group();
-  private readonly beagleArmMeshes: Array<{ limb: THREE.Mesh; paw: THREE.Mesh; side: -1 | 1 }> = [];
-  private beagleBody!: THREE.Mesh;
-  private beagleChest!: THREE.Mesh;
-  private beagleTail!: THREE.Mesh;
+  private beagleBody!: THREE.Group;
+  private beagleChest!: THREE.Group;
+  private beagleTail!: THREE.Group;
+  private readonly beaglePupils: Array<{
+    mesh: THREE.Mesh;
+    baseX: number;
+    baseY: number;
+  }> = [];
   private readonly homePos = new THREE.Vector3(0.02, 0, -0.02);
   private readonly capGeoStart = createCapGeometry(0);
   private readonly capGeoEnd = createCapGeometry(1);
@@ -691,6 +688,7 @@ export class KuroCatEngine3D {
 
   // Shared materials updated on skin switch
   private readonly pawMat: THREE.ShaderMaterial;
+  private readonly beagleForelegMat = new THREE.MeshBasicMaterial({ color: '#fffaf2', depthTest: true });
   private readonly toeMat = new THREE.MeshBasicMaterial({ color: '#343640', depthTest: true });
   private readonly lidArcMat = new THREE.MeshBasicMaterial({
     color: '#d4f044',
@@ -757,6 +755,7 @@ export class KuroCatEngine3D {
     c1: THREE.Vector3;
     c2: THREE.Vector3;
     hand: THREE.Vector3;
+    catMaterial: THREE.Material;
   }> = [];
   private readonly tailLimb: SimpleLimb3D;
   private readonly tailCurve: THREE.CatmullRomCurve3;
@@ -1017,33 +1016,6 @@ export class KuroCatEngine3D {
     this.catRoot.scale.setScalar(0.90);
     this.scene.add(this.catRoot);
 
-    const textureLoader = new THREE.TextureLoader();
-    this.beagleTextures = {
-      idle: textureLoader.load(beagleImageUrl),
-      typing: textureLoader.load(beagleTypingImageUrl),
-      mouse: textureLoader.load(beagleMouseImageUrl),
-      bark: textureLoader.load(beagleBarkImageUrl),
-    };
-    for (const texture of Object.values(this.beagleTextures)) {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-    }
-    this.beagleSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.beagleTextures.idle,
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    );
-    // Keep the full supplied character behind the keyboard surface: the paws
-    // should meet the keys/mouse while the body and feet stay above the desk.
-    this.beagleSprite.position.set(0, 1.52, 0.42);
-    this.beagleSprite.scale.set(2.18, 2.18, 1);
-    this.beagleSprite.renderOrder = 60;
-    this.beagleSprite.visible = false;
-    this.catRoot.add(this.beagleSprite);
     this.buildBeagle3D();
 
     // Soft studio contact shadow underneath the plush sitting body
@@ -1402,6 +1374,7 @@ export class KuroCatEngine3D {
         c1: new THREE.Vector3(),
         c2: new THREE.Vector3(),
         hand: new THREE.Vector3(),
+        catMaterial: limb.fill.mesh.material as THREE.Material,
       });
     }
 
@@ -2435,12 +2408,6 @@ export class KuroCatEngine3D {
   public setCatSkin(skin: CatSkinConfig): void {
     this.currentSkin = skin;
     this.beagleMode = skin.id === 'beagle';
-    this.beagleSprite.visible = this.beagleMode;
-    if (this.beagleMode) {
-      this.beagleFrame = 'idle';
-      (this.beagleSprite.material as THREE.SpriteMaterial).map = this.beagleTextures.idle;
-      (this.beagleSprite.material as THREE.SpriteMaterial).needsUpdate = true;
-    }
     this.setProceduralCatVisible(!this.beagleMode);
     this.applyContourGeometry(skin);
     const p = resolveFurPalette3D(skin, this.renderStyle);
@@ -2495,10 +2462,10 @@ export class KuroCatEngine3D {
   }
 
   private setProceduralCatVisible(visible: boolean): void {
-    // The exact supplied artwork is the visible Beagle character. The procedural
-    // mesh remains available as an internal fallback but is intentionally hidden
-    // so its silhouette cannot drift from the reference image.
-    this.beagleGroup.visible = false;
+    // Cat and Beagle both use a single procedural 3D rig. Their limbs are
+    // separate animated meshes, but share the body's coordinate system and
+    // overlap the chest surface so they read as one continuous character.
+    this.beagleGroup.visible = this.beagleMode;
     this.bodyMesh.visible = visible;
     this.headMount.visible = visible;
     for (const paw of this.hindPaws) paw.mesh.visible = visible;
@@ -2512,91 +2479,174 @@ export class KuroCatEngine3D {
     for (const cap of this.tailLimb.caps) cap.visible = visible;
   }
 
-  private setBeagleFrame(frame: 'idle' | 'typing' | 'mouse' | 'bark'): void {
-    if (!this.beagleMode || frame === this.beagleFrame) return;
-    this.beagleFrame = frame;
-    const material = this.beagleSprite.material as THREE.SpriteMaterial;
-    material.map = this.beagleTextures[frame];
-    material.needsUpdate = true;
-  }
-
   private buildBeagle3D(): void {
-    const brown = new THREE.MeshBasicMaterial({ color: '#c99b62' });
-    const darkBrown = new THREE.MeshBasicMaterial({ color: '#9a693a' });
-    const white = new THREE.MeshBasicMaterial({ color: '#fffaf2' });
-    const black = new THREE.MeshBasicMaterial({ color: '#171313' });
+    const tan = new THREE.MeshBasicMaterial({ color: '#e3ad72' });
+    const tanDark = new THREE.MeshBasicMaterial({ color: '#a7774c' });
+    const white = new THREE.MeshBasicMaterial({ color: '#fffdf8' });
+    const black = new THREE.MeshBasicMaterial({ color: '#111010' });
+    const outline = new THREE.MeshBasicMaterial({ color: '#111010', side: THREE.BackSide });
 
-    this.beagleGroup.position.set(0, 0.02, 0.08);
+    const outlined = (
+      parent: THREE.Object3D,
+      geometry: THREE.BufferGeometry,
+      material: THREE.Material,
+      position: THREE.Vector3,
+      scale: THREE.Vector3,
+      outlineScale = 1.055,
+    ): THREE.Group => {
+      const holder = new THREE.Group();
+      holder.position.copy(position);
+      const rim = new THREE.Mesh(geometry, outline);
+      rim.scale.copy(scale).multiplyScalar(outlineScale);
+      rim.renderOrder = 29;
+      const fill = new THREE.Mesh(geometry, material);
+      fill.scale.copy(scale);
+      fill.renderOrder = 30;
+      holder.add(rim, fill);
+      parent.add(holder);
+      return holder;
+    };
+
+    const roundedPanel = (width: number, height: number, radius: number, depth: number): THREE.ExtrudeGeometry => {
+      const x = -width * 0.5;
+      const y = -height * 0.5;
+      const shape = new THREE.Shape();
+      shape.moveTo(x + radius, y);
+      shape.lineTo(x + width - radius, y);
+      shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+      shape.lineTo(x + width, y + height - radius);
+      shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      shape.lineTo(x + radius, y + height);
+      shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+      shape.lineTo(x, y + radius);
+      shape.quadraticCurveTo(x, y, x + radius, y);
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        bevelSize: 0.018,
+        bevelThickness: 0.018,
+        curveSegments: 16,
+      });
+      geometry.center();
+      return geometry;
+    };
+
+    this.beagleGroup.position.set(0, 0.18, 0.08);
     this.beagleGroup.renderOrder = 30;
     this.catRoot.add(this.beagleGroup);
 
-    this.beagleBody = new THREE.Mesh(new THREE.SphereGeometry(0.62, 28, 20), brown);
-    this.beagleBody.scale.set(1.02, 1.05, 0.78);
-    this.beagleBody.position.set(0, 0.72, 0);
-    this.beagleGroup.add(this.beagleBody);
+    // Compact white body from the reference, deliberately much smaller than the head.
+    this.beagleBody = outlined(
+      this.beagleGroup,
+      new THREE.SphereGeometry(0.52, 32, 24),
+      white,
+      new THREE.Vector3(0, 0.56, 0.02),
+      new THREE.Vector3(0.72, 1.02, 0.52),
+    );
+    this.beagleChest = this.beagleBody;
 
-    this.beagleChest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), white);
-    this.beagleChest.scale.set(0.92, 1.18, 0.34);
-    this.beagleChest.position.set(0, 0.76, 0.52);
-    this.beagleGroup.add(this.beagleChest);
-
-    this.beagleHeadGroup.position.set(0, 1.62, 0.02);
+    // Oversized rounded tan head and long floppy side ears match the supplied drawing.
+    this.beagleHeadGroup.position.set(0, 1.48, 0.04);
     this.beagleGroup.add(this.beagleHeadGroup);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.72, 32, 24), brown);
-    head.scale.set(1.10, 0.94, 0.76);
-    this.beagleHeadGroup.add(head);
-
+    outlined(
+      this.beagleHeadGroup,
+      new THREE.SphereGeometry(0.72, 36, 28),
+      tan,
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(1.10, 0.88, 0.64),
+    );
     for (const side of [-1, 1] as const) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 18), darkBrown);
-      ear.scale.set(0.64, 1.35, 0.32);
-      ear.position.set(side * 0.62, 0.02, 0.12);
-      ear.rotation.z = side * -0.12;
-      this.beagleHeadGroup.add(ear);
-
-      const eye = new THREE.Group();
-      eye.position.set(side * 0.27, 0.13, 0.61);
-      const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 14), white);
-      eyeWhite.scale.set(1.05, 0.90, 0.34);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), black);
-      pupil.position.z = 0.16;
-      eye.add(eyeWhite, pupil);
-      this.beagleHeadGroup.add(eye);
+      const ear = outlined(
+        this.beagleHeadGroup,
+        new THREE.SphereGeometry(0.48, 28, 22),
+        tan,
+        new THREE.Vector3(side * 0.72, -0.10, 0.34),
+        new THREE.Vector3(0.66, 1.34, 0.44),
+      );
+      ear.rotation.z = side * -0.10;
     }
 
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.40, 24, 18), white);
-    muzzle.scale.set(1.12, 0.66, 0.58);
-    muzzle.position.set(0, -0.14, 0.65);
-    this.beagleHeadGroup.add(muzzle);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), black);
-    nose.scale.set(1.12, 0.74, 0.72);
-    nose.position.set(0, -0.13, 0.98);
+    // White vertical blaze between the eyes.
+    const blaze = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.38, 8, 18), white);
+    blaze.position.set(0, 0.31, 0.48);
+    blaze.scale.set(0.88, 1.0, 0.34);
+    blaze.renderOrder = 31;
+    this.beagleHeadGroup.add(blaze);
+
+    // Very large white eye panels with equally bold black pupils.
+    for (const side of [-1, 1] as const) {
+      const eye = outlined(
+        this.beagleHeadGroup,
+        roundedPanel(0.53, 0.40, 0.12, 0.10),
+        white,
+        new THREE.Vector3(side * 0.285, 0.075, 0.54),
+        new THREE.Vector3(1, 1, 1),
+        1.07,
+      );
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.145, 22, 16), black);
+      pupil.position.set(0, -0.005, 0.12);
+      pupil.scale.set(1.05, 1.0, 0.42);
+      pupil.renderOrder = 34;
+      eye.add(pupil);
+      this.beaglePupils.push({ mesh: pupil, baseX: 0, baseY: -0.005 });
+    }
+
+    // Broad white muzzle and small oval nose are the strongest likeness cues.
+    outlined(
+      this.beagleHeadGroup,
+      new THREE.SphereGeometry(0.40, 30, 22),
+      white,
+      new THREE.Vector3(-0.02, -0.235, 0.53),
+      new THREE.Vector3(1.24, 0.64, 0.40),
+      1.06,
+    );
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 14), black);
+    nose.scale.set(1.22, 0.74, 0.44);
+    nose.position.set(-0.04, -0.23, 0.73);
+    nose.renderOrder = 35;
     this.beagleHeadGroup.add(nose);
 
-    this.beagleTail = new THREE.Mesh(
-      new THREE.TorusGeometry(0.34, 0.075, 12, 24, Math.PI * 1.15),
-      darkBrown,
-    );
-    this.beagleTail.position.set(0.62, 0.70, -0.12);
-    this.beagleTail.rotation.set(Math.PI * 0.5, 0.1, -0.45);
+    // Small tan shoulder patches visible below the head, as in the illustration.
+    for (const side of [-1, 1] as const) {
+      outlined(
+        this.beagleGroup,
+        new THREE.SphereGeometry(0.22, 20, 16),
+        tan,
+        new THREE.Vector3(side * 0.30, 0.86, 0.34),
+        new THREE.Vector3(0.72, 1.08, 0.34),
+        1.045,
+      );
+    }
+
+    // Short white legs and rounded paws.
+    for (const side of [-1, 1] as const) {
+      outlined(
+        this.beagleGroup,
+        new THREE.CapsuleGeometry(0.13, 0.32, 8, 16),
+        white,
+        new THREE.Vector3(side * 0.25, 0.15, 0.16),
+        new THREE.Vector3(0.92, 1.0, 0.82),
+      );
+      outlined(
+        this.beagleGroup,
+        new THREE.SphereGeometry(0.17, 20, 16),
+        white,
+        new THREE.Vector3(side * 0.25, -0.055, 0.36),
+        new THREE.Vector3(1.08, 0.64, 1.12),
+      );
+    }
+
+    // Short horizontal tri-colour tail.
+    this.beagleTail = new THREE.Group();
+    this.beagleTail.position.set(0.30, 0.47, -0.04);
     this.beagleGroup.add(this.beagleTail);
+    const tailGeo = new THREE.CylinderGeometry(0.085, 0.105, 0.34, 16);
+    tailGeo.rotateZ(Math.PI * 0.5);
+    outlined(this.beagleTail, tailGeo, tanDark, new THREE.Vector3(0.10, 0, 0), new THREE.Vector3(1, 1, 1), 1.08);
+    outlined(this.beagleTail, tailGeo, tan, new THREE.Vector3(0.38, 0.01, 0), new THREE.Vector3(0.75, 0.88, 0.88), 1.08);
+    outlined(this.beagleTail, tailGeo, white, new THREE.Vector3(0.60, 0.015, 0), new THREE.Vector3(0.52, 0.76, 0.76), 1.08);
 
-    for (const side of [-1, 1] as const) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.58, 16), white);
-      leg.position.set(side * 0.32, 0.20, 0.18);
-      this.beagleGroup.add(leg);
-      const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 12), white);
-      hindPaw.scale.set(1.05, 0.62, 1.25);
-      hindPaw.position.set(side * 0.32, -0.08, 0.34);
-      this.beagleGroup.add(hindPaw);
-    }
-
-    for (const side of [-1, 1] as const) {
-      const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.62, 16), white);
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 12), white);
-      paw.scale.set(1.08, 0.72, 1.18);
-      this.beagleGroup.add(limb, paw);
-      this.beagleArmMeshes.push({ limb, paw, side });
-    }
     this.beagleGroup.visible = false;
   }
 
@@ -2608,23 +2658,15 @@ export class KuroCatEngine3D {
     mesh.quaternion.setFromUnitVectors(this.tmpV2.set(0, 1, 0), delta.normalize());
   }
 
-  private updateBeagle3D(mousing: boolean, typing: boolean): void {
+  private updateBeagle3D(typing: boolean): void {
     if (!this.beagleMode) return;
     const breath = Math.sin(this.elapsed * 2.15) * 0.018;
-    this.beagleGroup.visible = false;
-    this.beagleSprite.visible = true;
-    // The action artwork is a complete character, so raise the billboard
-    // rather than letting its feet sit on top of the keyboard.
-    const actionFrame = typing ? 'typing' : mousing ? 'mouse' : 'bark';
-    // The supplied action drawings place the paws lower than the idle pose.
-    // Drop only those frames onto the keyboard/mouse; keep the idle body high.
-    const actionYOffset = actionFrame === 'mouse' ? -0.52 : actionFrame === 'typing' ? -0.22 : 0;
-    const actionXOffset = actionFrame === 'mouse' ? -0.34 : 0;
-    this.beagleSprite.position.x = actionXOffset;
-    this.beagleSprite.position.y = 1.52 + actionYOffset + breath;
-    this.beagleSprite.rotation.z = Math.sin(this.elapsed * 1.3) * 0.012 + this.headRot.roll * 0.25;
-    this.beagleSprite.scale.setScalar(2.18 + breath * 0.35);
-    this.setBeagleFrame(actionFrame);
+    this.beagleGroup.visible = true;
+    this.beagleGroup.position.y = 0.18 + breath * 0.55;
+    this.beagleBody.scale.set(1 + breath * 0.08, 1 - breath * 0.05, 1);
+    this.beagleHeadGroup.rotation.z = Math.sin(this.elapsed * 1.3) * 0.012 + this.headRot.roll * 0.25;
+    this.beagleTail.rotation.z = -0.45 + Math.sin(this.elapsed * (typing ? 8.0 : 3.4)) * (typing ? 0.16 : 0.07);
+    this.beagleGroup.updateMatrixWorld(true);
 
   }
 
@@ -3120,12 +3162,13 @@ export class KuroCatEngine3D {
     }
 
     const useTail =
-      this.tailKeyMode === 'custom'
+      !this.beagleMode &&
+      (this.tailKeyMode === 'custom'
         ? this.tailKeyIdSet.has(k.spec.id)
         : !this.isCross &&
           this.tailKeyMode !== 'off' &&
           (this.desk.isRightEdgeTailKey(k.spec.id) ||
-            (this.tailKeyMode === 'smart' && (k.spec.id === 'space' || k.spec.id === 'enter')));
+            (this.tailKeyMode === 'smart' && (k.spec.id === 'space' || k.spec.id === 'enter'))));
     if (useTail) {
       this.triggerTailKey(k.spec.id, k.spec.bubble || k.spec.label || k.spec.id);
       return;
@@ -3176,11 +3219,8 @@ export class KuroCatEngine3D {
     this.lastMouseNX = nx;
     this.lastMouseNY = ny;
 
-    const typingNow = this.elapsed - this.lastKey < 0.5 || this.paws.L.down || this.paws.R.down;
-    if (typingNow && moveDelta < 0.015) {
-      return;
-    }
-
+    // A real mouse move takes visual priority immediately. The base jitter threshold above
+    // still filters sensor noise without making the paw finish a typing beat first.
     this.wake('abrupt');
     const gap = this.elapsed - this.lastSampleT;
     if (this.lastSampleX !== null && this.lastSampleY !== null && gap > 0 && gap <= 0.14) {
@@ -3864,11 +3904,12 @@ export class KuroCatEngine3D {
     const mousing = this.isMousing();
     if (this.beagleMode) {
       const typing =
-        (this.paws.L.keyId !== null && this.elapsed - this.paws.L.lastActive < 0.32) ||
-        (this.paws.R.keyId !== null && this.elapsed - this.paws.R.lastActive < 0.32);
-      this.updateBeagle3D(mousing, typing);
+        (this.paws.L.keyId !== null && this.elapsed - this.paws.L.lastActive < 0.90) ||
+        (this.paws.R.keyId !== null && this.elapsed - this.paws.R.lastActive < 0.90);
+      this.updateBeagle3D(typing);
     }
-    const typingActive = t - this.lastKey < 0.65 || this.paws.L.down || this.paws.R.down;
+    const typingActive =
+      !mousing && (t - this.lastKey < 0.65 || this.paws.L.down || this.paws.R.down);
     const striking =
       this.paws.L.down && (!this.paws.R.down || this.paws.L.t0 >= this.paws.R.t0)
         ? this.paws.L
@@ -4106,6 +4147,18 @@ export class KuroCatEngine3D {
 
     const gazeX = this.sGazeX.step(targetGazeX, dt);
     const gazeY = this.sGazeY.step(targetGazeY, dt);
+
+    // The Beagle uses the same smoothed gaze target as the procedural cat.
+    // Its large black pupils are separate meshes, so they can travel inside
+    // the white eye panels instead of being baked into a sprite texture.
+    if (this.beagleMode) {
+      const close = Math.max(this.sleepAmt, this.privacyClose, this.dozeLidClose);
+      for (const pupil of this.beaglePupils) {
+        pupil.mesh.position.x = pupil.baseX + gazeX * 0.062;
+        pupil.mesh.position.y = pupil.baseY - gazeY * 0.047;
+        pupil.mesh.scale.set(1.05, Math.max(0.10, 1 - close * 0.90), 0.42);
+      }
+    }
 
     // 6) Compact ears: perk when curious, fold flat sideways into airplane ears when cross, press down when grooming!
     const earTarget =
@@ -4488,7 +4541,36 @@ export class KuroCatEngine3D {
     const scruffBlend = scruff * peekCalm;
     for (const arm of this.arms) {
       const pawTrack = arm.s < 0 ? this.paws.L : this.paws.R;
-      this.attachLocal(arm.shoulderLocal, arm.shoulder);
+      const showArm = true;
+      const limbMaterial = this.beagleMode ? this.beagleForelegMat : arm.catMaterial;
+      arm.limb.fill.mesh.material = limbMaterial;
+      for (const cap of arm.limb.caps) cap.material = limbMaterial;
+      arm.paw.material = this.beagleMode ? this.beagleForelegMat : this.pawMat;
+      arm.limb.fill.mesh.visible = showArm;
+      for (const cap of arm.limb.caps) cap.visible = showArm;
+      arm.paw.visible = showArm;
+      if (!showArm) continue;
+
+      // The Beagle deliberately uses the exact same curved tube, spring-driven
+      // paw target and key mapping as the cat. Only the anatomical attachment
+      // point changes: start inside the lower chest so the arm grows naturally
+      // out of the body instead of dropping in as a separate image from below.
+      if (this.beagleMode) {
+        // Anchor inside the front white chest, in the same world transform as
+        // the Beagle body. The first tube section is therefore buried in the
+        // torso just like the cat's arms, rather than appearing behind its back.
+        arm.shoulder
+          .set(arm.s * 0.15, 0.88, 0.69)
+          .applyMatrix4(this.beagleGroup.matrixWorld);
+        arm.limb.fill.mesh.renderOrder = 34;
+        for (const cap of arm.limb.caps) cap.renderOrder = 34;
+        arm.paw.renderOrder = 35;
+      } else {
+        this.attachLocal(arm.shoulderLocal, arm.shoulder);
+        arm.limb.fill.mesh.renderOrder = 18;
+        for (const cap of arm.limb.caps) cap.renderOrder = 18;
+        arm.paw.renderOrder = 20;
+      }
       arm.hand.copy(pawTrack.pos);
 
       const tuck = pawTrack.tuckWeight;
@@ -4502,14 +4584,14 @@ export class KuroCatEngine3D {
         peekCalm;
 
       this.tmpArmOff.set(
-        arm.s * (onMouse ? 0.09 : 0.14 * flareScale) * peekCalm,
+        arm.s * (this.beagleMode ? 0.025 : onMouse ? 0.09 : 0.14 * flareScale) * peekCalm,
         (-0.06 - 0.05 * scruffBlend) * peekCalm + lift * 0.32,
         (mix(0.18, 0.02, tuck) * (1 - scruffBlend * 0.65) + 0.05 * scruffBlend) * peekCalm,
       );
       arm.c1.copy(arm.shoulder).lerp(arm.hand, 0.36).add(this.tmpArmOff);
 
       this.tmpArmOff.set(
-        arm.s * (onMouse ? 0.05 : 0.05 * (1 - tuck) * (1 - scruffBlend * 0.85)) * peekCalm,
+        arm.s * (this.beagleMode ? 0.018 : onMouse ? 0.05 : 0.05 * (1 - tuck) * (1 - scruffBlend * 0.85)) * peekCalm,
         lift * 0.85 - 0.02 * scruffBlend * peekCalm,
         (mix(0.12, 0.02, tuck) * (1 - scruffBlend * 0.65) + 0.03 * scruffBlend) * peekCalm,
       );

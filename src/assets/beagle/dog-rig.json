@@ -1,0 +1,168 @@
+{
+  "version": "1.0",
+  "viewBox": [
+    0,
+    0,
+    2048,
+    2048
+  ],
+  "coordinateSpace": "2048x2048",
+  "palette": {
+    "tan": "#d39c65",
+    "darkBrown": "#55443a",
+    "white": "#ffffff",
+    "outline": "#000000",
+    "strokeWidth": 22
+  },
+  "layers": {
+    "base": [
+      "base-body-head",
+      "body",
+      "head",
+      "ear-left",
+      "ear-right"
+    ],
+    "eyes": {
+      "left": {
+        "sclera": "eye-left-white",
+        "pupil": "eye-left-pupil",
+        "clipPath": "clip-eye-left"
+      },
+      "right": {
+        "sclera": "eye-right-white",
+        "pupil": "eye-right-pupil",
+        "clipPath": "clip-eye-right"
+      }
+    },
+    "arms": {
+      "left": {
+        "idle": "arm-left-idle",
+        "mouse": "arm-left-mouse",
+        "keyboard": "arm-left-keyboard"
+      },
+      "right": {
+        "idle": "arm-right-idle",
+        "mouse": "arm-right-mouse",
+        "keyboard": "arm-right-keyboard"
+      }
+    },
+    "tail": {
+      "group": "tail",
+      "segments": [
+        "tail-seg-dark-brown",
+        "tail-seg-tan",
+        "tail-seg-white"
+      ]
+    }
+  },
+  "anchors": {
+    "leftArm": {
+      "shoulder": [
+        592.0,
+        1321.0
+      ],
+      "mouseShoulder": [
+        620.0,
+        1321.0
+      ],
+      "wrist": [
+        427.0,
+        1476.6
+      ],
+      "pawTip": [
+        324.0,
+        1471.6
+      ],
+      "mousePawTip": [
+        382.0,
+        1506.0
+      ],
+      "keyboardPawTip": [
+        427.0,
+        1556.0
+      ]
+    },
+    "rightArm": {
+      "shoulder": [
+        1262.0,
+        1305.0
+      ],
+      "wrist": [
+        1537.0,
+        1581.0
+      ],
+      "pawTip": [
+        1630.0,
+        1606.0
+      ],
+      "mousePawTip": [
+        1487.0,
+        1495.0
+      ],
+      "keyboardPawTip": [
+        1432.0,
+        1545.0
+      ]
+    },
+    "tail": {
+      "root": [
+        1306.0,
+        1701.0
+      ],
+      "tip": [
+        1724.0,
+        1809.0
+      ],
+      "spine": [
+        [
+          1306.0,
+          1701.0
+        ],
+        [
+          1439.8,
+          1756.8
+        ],
+        [
+          1590.2,
+          1792.6
+        ],
+        [
+          1724.0,
+          1809.0
+        ]
+      ],
+      "bendable": true,
+      "reachTarget": "keyboard"
+    },
+    "eyes": {
+      "left": {
+        "scleraCenter": [
+          596.5,
+          714.3
+        ],
+        "pupilCenter": [
+          643.5,
+          700.2
+        ],
+        "maxOffset": [
+          65.0,
+          45.0
+        ]
+      },
+      "right": {
+        "scleraCenter": [
+          1142.0,
+          725.5
+        ],
+        "pupilCenter": [
+          1192.8,
+          690.8
+        ],
+        "maxOffset": [
+          75.0,
+          50.0
+        ]
+      }
+    }
+  }
+}

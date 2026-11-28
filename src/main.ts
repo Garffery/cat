@@ -163,7 +163,7 @@ let settings: AppSettings = {
   liveCaptureEnabled: false,
   liveChromaColor: 'blue',
   liveHidePet: false,
-  renderMode: '3d',
+  renderMode: '2d',
   collarColor: 'none',
   headphoneMode: 'off',
   fpsCap: 0,
@@ -329,6 +329,7 @@ function wants3DNow(): boolean {
   return (
     settings.renderMode !== '2d' &&
     settings.catBreed !== 'dafeiyu' &&
+    settings.catBreed !== 'beagle' &&
     !tailPickerOpen &&
     !isWin7Ulw &&
     !webgl3dUnavailable
@@ -595,7 +596,7 @@ function syncMenuUI(): void {
   const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
   renderBreedPills();
 
-  const renderMode: DesktopRenderMode = settings.renderMode === '2d' ? '2d' : '3d';
+  const renderMode: DesktopRenderMode = settings.catBreed === 'beagle' || settings.renderMode === '2d' ? '2d' : '3d';
   const collarColor: CollarColorId =
     settings.collarColor === 'red' ||
     settings.collarColor === 'blue' ||
@@ -611,11 +612,11 @@ function syncMenuUI(): void {
   });
   const renderModeRowEl = document.getElementById('render-mode-row');
   if (renderModeRowEl) {
-    renderModeRowEl.classList.toggle('hidden', settings.catBreed === 'dafeiyu');
+    renderModeRowEl.classList.toggle('hidden', settings.catBreed === 'dafeiyu' || settings.catBreed === 'beagle');
   }
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
-    collarRowEl.classList.toggle('hidden', renderMode === '2d' || settings.catBreed === 'dafeiyu');
+    collarRowEl.classList.toggle('hidden', renderMode === '2d' || settings.catBreed === 'dafeiyu' || settings.catBreed === 'beagle');
   }
 
   const headphoneMode: HeadphoneMode =
@@ -1160,7 +1161,7 @@ async function bootstrap(): Promise<void> {
     const previewBreed = new URLSearchParams(window.location.search).get('breed');
     if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
       settings.catBreed = previewBreed;
-      settings.renderMode = '3d';
+      settings.renderMode = previewBreed === 'beagle' ? '2d' : '3d';
     }
     syncMenuUI();
   } catch (err) {
@@ -1168,7 +1169,7 @@ async function bootstrap(): Promise<void> {
     const previewBreed = new URLSearchParams(window.location.search).get('breed');
     if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
       settings.catBreed = previewBreed;
-      settings.renderMode = '3d';
+      settings.renderMode = previewBreed === 'beagle' ? '2d' : '3d';
       syncMenuUI();
     }
   }
@@ -1865,7 +1866,7 @@ async function bootstrap(): Promise<void> {
 
     const breedAttr = target.dataset.breed;
     if (breedAttr) {
-      void applySettingsPatch({ catBreed: breedAttr });
+      void applySettingsPatch(breedAttr === 'beagle' ? { catBreed: breedAttr, renderMode: '2d' } : { catBreed: breedAttr });
       closeContextMenu();
       return;
     }

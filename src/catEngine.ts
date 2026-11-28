@@ -10,7 +10,7 @@ import {
 import { catAudio } from './audio';
 import { resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catSkins';
 import { DaFeiYuRenderer, type DaFeiYuLayout } from './dafeiyuRenderer';
-import beagleImageUrl from './assets/beagle/beagle.png';
+import { DogRigRenderer, type DogRigPose } from './dogRigRenderer';
 
 export const LOGICAL_W = 420;
 export const LOGICAL_H = 440;
@@ -257,8 +257,6 @@ export class KuroCatEngine {
   public onAfterRender: (() => void) | null = null;
   public catBreed: CatBreed = 'black';
   public customSkin: ResolvedSkin | null = null;
-  private readonly beagleImage = new Image();
-  private beagleImageReady = false;
   public keyboardLayout: KeyboardLayoutId = '65';
   public keyboardOrientation: KeyboardOrientation = 'cat';
   public tailKeyMode: TailKeyMode = 'smart';
@@ -270,6 +268,7 @@ export class KuroCatEngine {
   private chromaKeyBg: string | null = null;
   private embedded = false;
   private dafeiyu = new DaFeiYuRenderer();
+  private dogRig = new DogRigRenderer();
   private catTail = {
     heldVks: new Set<number>(),
     targetX: 320,
@@ -887,6 +886,10 @@ export class KuroCatEngine {
       leftHeld + rightHeld >= 2;
     if (thirdHandBusy) return true;
 
+    // Fast dog typing uses the tail as a third hand on every third stroke.
+    if (this.customSkin?.id === 'beagle' && this.rapidDogKeyCount >= 4 &&
+        this.rapidDogKeyCount % 3 === 1) return true;
+
     // 2) Satisfying punctuation flourish: tail slaps Enter / Numpad Enter right after typing a burst!
     if (
       (spec.id === 'enter' || spec.id === 'np_ent') &&
@@ -930,6 +933,7 @@ export class KuroCatEngine {
   }
 
   public setCatAppearance(breedId: string, skin?: CatSkinConfig | null): void {
+    const wasBeagle = this.customSkin?.id === 'beagle';
     if (breedId !== 'dafeiyu' && this.catBreed === 'dafeiyu') {
       this.dafeiyu.releaseSprites();
     }
@@ -948,6 +952,12 @@ export class KuroCatEngine {
       this.customSkin = null;
     }
     this.syncLayoutPositions();
+    if (this.customSkin?.id === 'beagle' && !wasBeagle) {
+      for (const paw of [this.leftPaw, this.rightPaw]) {
+        paw.pos = this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
+        paw.target = { ...paw.pos };
+      }
+    }
     this.wakeAction();
   }
 
@@ -975,10 +985,14 @@ export class KuroCatEngine {
       this.heldKeys.clear();
       this.catTail.heldVks.clear();
       this.catTailHeldAt.clear();
-      this.leftPaw.pos = { x: this.catCenterX - 18, y: this.catBaseY };
-      this.leftPaw.target = { x: this.catCenterX - 18, y: this.catBaseY };
-      this.rightPaw.pos = { x: this.catCenterX + 18, y: this.catBaseY };
-      this.rightPaw.target = { x: this.catCenterX + 18, y: this.catBaseY };
+      this.leftPaw.pos = this.customSkin?.id === 'beagle'
+        ? this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, 'left')
+        : { x: this.catCenterX - 18, y: this.catBaseY };
+      this.leftPaw.target = { ...this.leftPaw.pos };
+      this.rightPaw.pos = this.customSkin?.id === 'beagle'
+        ? this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, 'right')
+        : { x: this.catCenterX + 18, y: this.catBaseY };
+      this.rightPaw.target = { ...this.rightPaw.pos };
     }
     this.wakeAction();
   }
@@ -1220,6 +1234,7 @@ export class KuroCatEngine {
   private earTwitchRight = 0;
   private recentKeyTimes: number[] = [];
   private typingEnergy = 0;
+  private rapidDogKeyCount = 0;
   private lastAnyKeyAt = -10000;
 
   // Paws & continuous held-key tracking (Fixes #3)
@@ -1251,11 +1266,6 @@ export class KuroCatEngine {
     if (!ctx) throw new Error('Could not initialize 2D canvas context');
     this.ctx = ctx;
 
-    this.beagleImage.onload = () => {
-      this.beagleImageReady = true;
-      this.wakeAction();
-    };
-    this.beagleImage.src = beagleImageUrl;
 
     for (const k of KEYBOARD_KEYS_65) {
       this.keyAnims.set(k.id, { pressed: false, pressAmount: 0, lastHitAt: -10000 });
@@ -1937,6 +1947,7 @@ export class KuroCatEngine {
 
     const prevAnyKeyAt = this.lastAnyKeyAt;
     this.lastAnyKeyAt = now;
+    this.rapidDogKeyCount = now - prevAnyKeyAt < 180 ? this.rapidDogKeyCount + 1 : 1;
     this.recentKeyTimes.push(now);
     if (this.recentKeyTimes.length > 26) this.recentKeyTimes.shift();
 
@@ -2160,11 +2171,8 @@ export class KuroCatEngine {
     this.lastMouseNX = nx;
     this.lastMouseNY = ny;
 
-    // Ignore micro-jitter while actively typing so a tiny desk bump never hijacks the typing paw
-    const typingNow = now - this.lastAnyKeyAt < 500 || this.heldKeys.size > 0;
-    if (typingNow && moveDelta < 0.015) {
-      return;
-    }
+    // A real mouse move takes visual priority immediately. The base jitter threshold above
+    // still filters sensor noise without making the paw finish a typing beat first.
 
     // Casual mouse travel uses ambient (~23 FPS) pacing unless it wakes a sleeping cat
     // or triggers laser-pointer Curious mode in update().
@@ -2970,7 +2978,7 @@ export class KuroCatEngine {
     const peekCalm = 1 - peekClamped;
     const targetHunch = scruffClamped > 0.1 || peekWanted
       ? 0
-      : isTypingRecently
+      : isTypingRecently && this.leftPaw.mode !== 'mouse'
         ? 0.45 + this.typingEnergy * 0.55
         : curiousClamped * 0.28 + groomHeadBob * 0.52 + this.kneadAmount * 0.24;
     this.typingHunch = Math.max(0, Math.min(1.2, this.hunchSpring.step(targetHunch * peekCalm, dt)));
@@ -3002,9 +3010,7 @@ export class KuroCatEngine {
       ? 0
       : pureTypingActive
         ? Math.max(-1.1, Math.min(1.1, grooveWave * 0.72 + this.lastKeyBias * 0.55))
-        : this.leftPaw.mode === 'mouse' && isTypingRecently
-          ? Math.sin(this.typingGroovePhase) * 0.16
-          : kneadSway;
+        : kneadSway;
     const swayAcc = (targetTypingSway * peekCalm - this.typingSway) * 118 - this.typingSwayVel * 12.5;
     this.typingSwayVel += swayAcc * dt;
     this.typingSway = Math.max(-1.2, Math.min(1.2, this.typingSway + this.typingSwayVel * dt));
@@ -3446,8 +3452,12 @@ export class KuroCatEngine {
       if (paw.mode === 'curled') {
         paw.target = this.getLiveCurledPawPos(paw, 0);
       } else if (paw.mode === 'idle') {
-        const baseSp = this.spinePoint(1.0, 0);
-        paw.target = { x: baseSp.x + (paw.side === 'left' ? -19 : 19), y: baseSp.y };
+        if (this.customSkin?.id === 'beagle') {
+          paw.target = this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
+        } else {
+          const baseSp = this.spinePoint(1.0, 0);
+          paw.target = { x: baseSp.x + (paw.side === 'left' ? -19 : 19), y: baseSp.y };
+        }
       }
     }
 
@@ -3598,12 +3608,28 @@ export class KuroCatEngine {
       ctx.translate(-pivotX, -pivotY);
     }
 
-    // Bitmap companion skin: keep the original keyboard, bubbles, dragging and edge-peek
-    // interaction, while replacing the procedural cat silhouette with the supplied character.
     if (this.customSkin?.id === 'beagle') {
-      this.drawBeagleBody(ctx, breath);
+      const pose: DogRigPose = {
+        centerX: this.catCenterX,
+        baseY: this.catBaseY,
+        gazeX: this.eyeLookX,
+        gazeY: this.eyeLookY,
+        paws: {
+          left: this.leftPaw,
+          right: this.rightPaw,
+        },
+        tail: this.catTail,
+      };
+      if (peekP < 0.55) this.dogRig.drawTail(ctx, pose);
+      this.dogRig.drawBody(ctx, pose);
+      this.dogRig.drawArm(ctx, pose, 'left', 'active');
+      this.dogRig.drawArm(ctx, pose, 'right', 'active');
+      this.dogRig.drawHead(ctx, pose);
+      this.dogRig.drawArm(ctx, pose, 'left', 'idle');
+      this.dogRig.drawArm(ctx, pose, 'right', 'idle');
       this.drawCatAliveFx(ctx, performance.now(), breath);
       ctx.restore();
+      if (peekP > 0.22) this.drawScreenEdgePeekPaws(ctx, peekP);
       if (this.showKeyBubbles && !this.privacyMode && peekP < 0.4) {
         this.drawKeyBubbles(ctx);
         this.drawMouseBadges(ctx);
@@ -3642,20 +3668,6 @@ export class KuroCatEngine {
       this.drawMouseBadges(ctx);
     }
 
-    ctx.restore();
-  }
-
-  private drawBeagleBody(ctx: CanvasRenderingContext2D, breath: number): void {
-    if (!this.beagleImageReady || !this.beagleImage.naturalWidth) return;
-    const width = 258;
-    const height = 258;
-    const x = this.catCenterX - width * 0.5;
-    const y = this.catTopY - 8 + breath * 0.9;
-    ctx.save();
-    ctx.translate(this.catCenterX, y + height * 0.5);
-    ctx.scale(1 + breath * 0.002, 1 - breath * 0.002);
-    ctx.translate(-this.catCenterX, -(y + height * 0.5));
-    ctx.drawImage(this.beagleImage, x, y, width, height);
     ctx.restore();
   }
 
@@ -4175,6 +4187,10 @@ export class KuroCatEngine {
 
   private drawCatBody(ctx: CanvasRenderingContext2D, breath: number, purrShift: number): void {
     if (this.customSkin) {
+      if (this.customSkin.id === 'beagle') {
+        this.drawProceduralBeagleBody(ctx, this.customSkin, breath, purrShift);
+        return;
+      }
       this.drawCustomCatBody(ctx, this.customSkin, breath, purrShift);
       return;
     }
@@ -5728,6 +5744,7 @@ export class KuroCatEngine {
   }
 
   private drawPaw(ctx: CanvasRenderingContext2D, paw: PawState, breath: number): void {
+    if (this.customSkin?.id === 'beagle' && paw.side === 'right' && this.beaglePeacePose()) return;
     // 1) Seated idle vertical front legs (EXACT 4 clean lines of ORIG 0.3s!) OR planted diagonal supporting leg (ORIG 2.2s!)
     if (paw.idleWeight > 0.05) {
       ctx.save();
@@ -6034,6 +6051,259 @@ export class KuroCatEngine {
 
       ctx.restore();
     }
+  }
+
+  /**
+   * Beagle renderer built from the same independently animated parts as the cats.
+   * The body is only the coat/silhouette; eyes, pupils, paws and tail stay live so
+   * cursor tracking, mouse reach and per-key typing use the normal engine physics.
+   */
+  private drawProceduralBeagleBody(
+    ctx: CanvasRenderingContext2D,
+    s: ResolvedSkin,
+    breath: number,
+    purrShift: number,
+  ): void {
+    const head = this.spinePoint(0.24, breath);
+    const chest = this.spinePoint(0.57, breath);
+    const base = this.spinePoint(1.0, breath);
+    const hx = head.x + purrShift;
+    // The reference is intentionally top-heavy: the head overlaps most of the
+    // shoulders instead of sitting above a long cat-like torso.
+    const hy = head.y + 18;
+    const outline = s.outlineColor || '#171313';
+    const white = s.bellyBibColor || s.pawColor || '#fffdf8';
+    const tan = s.furColor;
+    const tanDark = s.furSecondaryColor;
+    const lineW = 6.4;
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (!this.chromaKeyBg) {
+      ctx.shadowColor = 'rgba(20, 18, 18, 0.24)';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 2;
+    }
+
+    // Grounded rear feet belong to the body layer; the two front paws are drawn
+    // later by drawPaw(), exactly like the original cats.
+    ctx.fillStyle = white;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lineW;
+    for (const x of [base.x - 50, base.x + 42]) {
+      ctx.beginPath();
+      ctx.ellipse(x, base.y - 2, 20, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Compact white pear torso with warm shoulder patches. Keeping the torso
+    // separate from the head gives the animated arms a clean shoulder anchor.
+    const bodyPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(chest.x - 56, chest.y - 34);
+      ctx.bezierCurveTo(chest.x - 70, chest.y + 5, base.x - 67, base.y - 24, base.x - 50, base.y);
+      ctx.quadraticCurveTo(base.x, base.y + 11, base.x + 50, base.y);
+      ctx.bezierCurveTo(base.x + 67, base.y - 24, chest.x + 70, chest.y + 5, chest.x + 56, chest.y - 34);
+      ctx.quadraticCurveTo(chest.x, chest.y - 56, chest.x - 56, chest.y - 34);
+      ctx.closePath();
+    };
+    bodyPath();
+    ctx.fillStyle = white;
+    ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+
+    ctx.save();
+    bodyPath();
+    ctx.clip();
+    ctx.fillStyle = tan;
+    ctx.beginPath();
+    ctx.ellipse(chest.x - 60, chest.y - 25, 31, 49, -0.30, 0, Math.PI * 2);
+    ctx.ellipse(chest.x + 60, chest.y - 25, 31, 49, 0.30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Head-space rotates as one unit, matching the cat's curious tilt and typing sway.
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(this.headTilt);
+    const faceShift = this.faceTurnX * 0.45;
+    const headGrad = ctx.createLinearGradient(0, -85, 0, 110);
+    headGrad.addColorStop(0, tan);
+    headGrad.addColorStop(1, tanDark);
+
+    // The reference has one broad forehead, a huge left ear behind it, and a
+    // rounded right cheek/ear lobe. Trace those silhouettes separately.
+    ctx.fillStyle = headGrad;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lineW;
+    ctx.beginPath();
+    ctx.moveTo(-83, -70);
+    ctx.bezierCurveTo(-131, -104, -150, -35, -151, 80);
+    ctx.bezierCurveTo(-149, 113, -125, 117, -88, 98);
+    ctx.lineTo(-67, -39);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const headPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(-93, -49);
+      ctx.bezierCurveTo(-78, -78, -29, -84, 0, -76);
+      ctx.bezierCurveTo(36, -91, 74, -77, 91, -61);
+      ctx.bezierCurveTo(123, -92, 150, -57, 145, 3);
+      ctx.bezierCurveTo(154, 65, 131, 119, 105, 113);
+      ctx.bezierCurveTo(78, 108, 70, 93, 64, 83);
+      ctx.bezierCurveTo(37, 95, 13, 88, -14, 86);
+      ctx.bezierCurveTo(-65, 102, -99, 66, -104, 12);
+      ctx.bezierCurveTo(-110, -14, -105, -38, -93, -49);
+      ctx.closePath();
+    };
+    headPath();
+    ctx.fillStyle = headGrad;
+    ctx.fill();
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lineW;
+    ctx.stroke();
+
+    // The right ear is the large rounded lobe of the head, not a dangling oval.
+    ctx.beginPath();
+    ctx.moveTo(91, -9);
+    ctx.bezierCurveTo(109, -24, 138, -14, 144, 15);
+    ctx.bezierCurveTo(153, 57, 131, 93, 101, 88);
+    ctx.bezierCurveTo(93, 85, 91, 72, 91, 56);
+    ctx.stroke();
+
+    // White forehead blaze, then a wide muzzle outlined like the reference art.
+    ctx.fillStyle = white;
+    ctx.beginPath();
+    ctx.ellipse(faceShift - 18, -44, 14, 37, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const muzzlePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(faceShift + 59, 7);
+      ctx.bezierCurveTo(faceShift + 78, 25, faceShift + 56, 58, faceShift + 20, 63);
+      ctx.bezierCurveTo(faceShift - 22, 78, faceShift - 90, 70, faceShift - 111, 46);
+      ctx.bezierCurveTo(faceShift - 126, 26, faceShift - 107, 7, faceShift - 81, 3);
+      ctx.bezierCurveTo(faceShift - 53, -4, faceShift - 25, 8, faceShift - 4, 10);
+      ctx.quadraticCurveTo(faceShift + 32, 0, faceShift + 59, 7);
+      ctx.closePath();
+    };
+    ctx.fillStyle = headGrad;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = lineW;
+    muzzlePath();
+    ctx.fill();
+    ctx.save();
+    muzzlePath();
+    ctx.clip();
+    ctx.fillStyle = white;
+    ctx.beginPath();
+    ctx.ellipse(faceShift - 32, 39, 49, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    muzzlePath();
+    ctx.stroke();
+
+    // Same live gaze and blink state as the cats, with eye contours measured
+    // specifically for this drawing instead of the generic cat eye template.
+    const eyeY = -16 + s.contour.eyeOffsetY * 6;
+    const blink = this.isBlinking ? 1 - Math.abs(this.blinkProgress - 1) : 0;
+    const closed = Math.max(blink, this.sleepAmount, this.privacyClose, this.squintAmount * 0.75);
+    for (const [side, ex] of [[-1, -53], [1, 23]] as const) {
+      ctx.save();
+      ctx.translate(faceShift + ex, eyeY);
+      ctx.rotate(side * 0.035);
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 5.2;
+      if (closed > 0.76) {
+        ctx.beginPath();
+        ctx.moveTo(-29, 2);
+        ctx.quadraticCurveTo(0, 12, 30, 1);
+        ctx.stroke();
+      } else {
+        const eyeH = 27 * (1 - closed * 0.87);
+        const eyePath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-29, -eyeH + 8);
+          ctx.bezierCurveTo(-25, -eyeH - 2, 18, -eyeH - 4, 28, -eyeH + 10);
+          ctx.bezierCurveTo(35, -4, 34, eyeH - 4, 21, eyeH);
+          ctx.bezierCurveTo(6, eyeH + 4, -22, eyeH + 2, -28, eyeH - 5);
+          ctx.bezierCurveTo(-34, eyeH - 13, -34, -9, -29, -eyeH + 8);
+          ctx.closePath();
+        };
+        eyePath();
+        ctx.fillStyle = white;
+        ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        eyePath();
+        ctx.clip();
+        ctx.fillStyle = s.pupilColor;
+        ctx.beginPath();
+        ctx.ellipse(this.eyeLookX * 7, this.eyeLookY * 4, 18, 20 * (1 - closed * 0.7), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const noseY = 38 + s.contour.noseOffsetY * 5;
+    ctx.fillStyle = s.noseColor || '#000';
+    ctx.beginPath();
+    ctx.ellipse(faceShift - 48, noseY, 11.5, 8.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (this.beaglePeacePose()) {
+      // Idle V sign is a live vector arm. The normal paw renderer takes over as
+      // soon as a key or mouse target moves this hand.
+      const gesture = () => {
+        ctx.beginPath();
+        ctx.moveTo(33, 91);
+        ctx.bezierCurveTo(75, 106, 129, 82, 135, 28);
+        ctx.bezierCurveTo(139, 4, 127, -13, 115, -17);
+        ctx.moveTo(115, -17);
+        ctx.lineTo(79, -41);
+        ctx.moveTo(116, -17);
+        ctx.lineTo(75, -13);
+      };
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 27;
+      gesture();
+      ctx.stroke();
+      ctx.strokeStyle = white;
+      ctx.lineWidth = 19;
+      gesture();
+      ctx.stroke();
+    }
+
+    if (this.yawnAmount > 0.10) {
+      const y = Math.min(1, this.yawnAmount);
+      ctx.fillStyle = '#7c1733';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(faceShift - 2, 39, 13 + y * 3, 5 + y * 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  private beaglePeacePose(): boolean {
+    return this.leftPaw.mode !== 'mouse' &&
+      this.rightPaw.mode === 'idle' &&
+      this.rightPaw.idleWeight > 0.92 &&
+      this.heldKeys.size === 0 &&
+      performance.now() - this.lastAnyKeyAt > 800;
   }
 
   private drawCustomCatBody(
@@ -6379,6 +6649,12 @@ export class KuroCatEngine {
         Math.PI * 2,
       );
       ctx.fill();
+      // Large head patches (muzzle / blaze) get a bold contour in doodle-style skins
+      if (s.outlineWidth > 1.2 && spot.rx >= 40 && s.outlineColor) {
+        ctx.strokeStyle = s.outlineColor;
+        ctx.lineWidth = 1.6 * s.outlineWidth;
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -6391,7 +6667,7 @@ export class KuroCatEngine {
       ctx.shadowOffsetY = 0;
       traceBodyPath();
       ctx.strokeStyle = s.outlineColor;
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.8 * s.outlineWidth;
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
@@ -6432,7 +6708,7 @@ export class KuroCatEngine {
       const baseEarRot =
         earShape === 'wide' ? 0.28 : earShape === 'folded' ? 0.34 : earShape === 'floppy' ? 0.14 : 0.08;
       ctx.rotate(sideSign * (baseEarRot + contour.earTilt - earPerk + twitch));
-      ctx.scale(earScale, earScale);
+      ctx.scale(earScale, earScale * contour.earLength);
 
       const earPath = (strokeOnly = false) => {
         ctx.beginPath();
@@ -6502,7 +6778,7 @@ export class KuroCatEngine {
 
       if (s.outlineColor) {
         ctx.strokeStyle = s.outlineColor;
-        ctx.lineWidth = 1.85 / Math.max(0.7, earScale);
+        ctx.lineWidth = (1.85 * s.outlineWidth) / Math.max(0.7, earScale);
         ctx.lineCap = 'round';
         earPath(true);
         ctx.stroke();
@@ -6820,8 +7096,29 @@ export class KuroCatEngine {
       irisGrad.addColorStop(1.0, eyeBotCol);
       ctx.fillStyle = irisGrad;
       ctx.beginPath();
-      ctx.ellipse(0, 0, rx, openRy, 0, 0, Math.PI * 2);
+      if (contour.eyeShape === 'roundrect') {
+        // Bold doodle-style chunky square eye white (rounded-rect silhouette)
+        const rr = Math.min(rx, openRy) * 0.42;
+        ctx.moveTo(-rx + rr, -openRy);
+        ctx.lineTo(rx - rr, -openRy);
+        ctx.quadraticCurveTo(rx, -openRy, rx, -openRy + rr);
+        ctx.lineTo(rx, openRy - rr);
+        ctx.quadraticCurveTo(rx, openRy, rx - rr, openRy);
+        ctx.lineTo(-rx + rr, openRy);
+        ctx.quadraticCurveTo(-rx, openRy, -rx, openRy - rr);
+        ctx.lineTo(-rx, -openRy + rr);
+        ctx.quadraticCurveTo(-rx, -openRy, -rx + rr, -openRy);
+        ctx.closePath();
+      } else {
+        ctx.ellipse(0, 0, rx, openRy, 0, 0, Math.PI * 2);
+      }
       ctx.fill();
+      if (contour.eyeShape === 'roundrect' && (s.eyeRimColor || s.outlineColor)) {
+        // Thick marker-pen eye rim, only for the doodle eye style
+        ctx.strokeStyle = s.eyeRimColor || s.outlineColor || '#000000';
+        ctx.lineWidth = 0.8 * s.outlineWidth;
+        ctx.stroke();
+      }
 
       ctx.save();
       ctx.clip();
@@ -7006,10 +7303,11 @@ export class KuroCatEngine {
     const wristDist = Math.max(6, len - 8);
     const wx = sx + ux * wristDist;
     const wy = sy + uy * wristDist;
-    const rShoulder = s.isDarkBase && s.bellyBibColor ? 13.8 : 15.2;
-    const rWrist = 10.8;
-    const pawRx = 14.8 * (1 + squash * 0.14);
-    const pawRy = 12.0 * (1 - squash * 0.12);
+    const beagleArmScale = s.id === 'beagle' ? 1.24 : 1;
+    const rShoulder = (s.isDarkBase && s.bellyBibColor ? 13.8 : 15.2) * beagleArmScale;
+    const rWrist = 10.8 * beagleArmScale;
+    const pawRx = 14.8 * beagleArmScale * (1 + squash * 0.14);
+    const pawRy = 12.0 * beagleArmScale * (1 - squash * 0.12);
 
     // Subtle organic plush kitten-arm bow (eliminates stiff straight-stick look!)
     const bowSide = side === 'left' ? -1 : 1;
@@ -7130,7 +7428,7 @@ export class KuroCatEngine {
 
     const edgeColor = s.pawOutlineColor || s.outlineColor;
     if (!isSmear && edgeColor) {
-      ctx.lineWidth = 1.65;
+      ctx.lineWidth = s.id === 'beagle' ? 3.2 : 1.65;
       ctx.lineCap = 'round';
       const startFrac = withCrease ? 0.22 : 0.16;
       for (const sgn of [-1, 1]) {
@@ -7291,6 +7589,60 @@ export class KuroCatEngine {
     innerTopX: number,
     innerBotX: number,
   ): void {
+    if (s.id === 'beagle') {
+      // The reference has visible chunky white forelegs rather than two thin
+      // cat-leg separation marks. They remain separate from the body so the
+      // same paws can blend into typing/mouse reach without a sprite swap.
+      const shoulderY = topSp.y - 2;
+      const pawX = botSp.x + (paw.side === 'left' ? -82 : 46);
+      const pawY = botSp.y - 5;
+      const innerX = topSp.x + sign * 32;
+      const outerX = topSp.x + sign * 61;
+      ctx.save();
+      ctx.fillStyle = s.armColor;
+      ctx.strokeStyle = s.pawOutlineColor || s.outlineColor || '#090807';
+      ctx.lineWidth = 4.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      if (paw.side === 'left') {
+        // Reference pose: the left foreleg bows away from the body and ends
+        // in a broad planted paw, while the right hand forms the V sign.
+        ctx.moveTo(innerX, shoulderY);
+        ctx.bezierCurveTo(innerX - 11, midSp.y - 14, pawX + 22, pawY - 10, pawX + 17, pawY + 1);
+        ctx.bezierCurveTo(pawX + 18, pawY + 15, pawX - 15, pawY + 17, pawX - 17, pawY + 2);
+        ctx.bezierCurveTo(pawX - 19, pawY - 12, outerX - 8, midSp.y - 13, outerX, shoulderY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+      ctx.moveTo(innerX, shoulderY);
+      ctx.bezierCurveTo(
+        midSp.x + sign * 34,
+        midSp.y,
+        pawX - sign * 15,
+        pawY - 8,
+        pawX - sign * 15,
+        pawY + 3,
+      );
+      ctx.quadraticCurveTo(pawX - sign * 12, pawY + 14, pawX, pawY + 14);
+      ctx.quadraticCurveTo(pawX + sign * 15, pawY + 14, pawX + sign * 15, pawY + 1);
+      ctx.bezierCurveTo(
+        pawX + sign * 15,
+        pawY - 8,
+        midSp.x + sign * 59,
+        midSp.y,
+        outerX,
+        shoulderY,
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
     const armPart = paw.side === 'left' ? 'leftArm' : 'rightArm';
     for (const sp of s.spots) {
       if (sp.part !== armPart) continue;

@@ -44,6 +44,10 @@ export interface CatContourResolved {
   blushAlways: boolean;
   blushScale: number;
   bodyChubbiness: number;
+  /** Viewer-facing eye silhouette. 'roundrect' = bold doodle/plush square eye. */
+  eyeShape: 'ellipse' | 'roundrect';
+  /** Vertical ear stretch multiplier (1 = engine default). >1 gives long lop/droop ears. */
+  earLength: number;
 }
 
 export interface CatSkinConfig {
@@ -126,6 +130,14 @@ export interface CatSkinConfig {
   blushScale?: number;
   bodyChubbiness?: number;
 
+  // Bold doodle / sticker styling (v5.1.4+)
+  /** Outline stroke width multiplier for this skin (0.6..=5.0, default 1.0). >1 = thick marker pen look. */
+  outlineWidth?: number;
+  /** 'ellipse' (default) or 'roundrect' chunky square eye white for doodle characters. */
+  eyeShape?: 'ellipse' | 'roundrect';
+  /** Vertical ear stretch multiplier (1.0..=3.0, default 1.0). >1 makes long lop/droopy ears. */
+  earLength?: number;
+
   spots?: CatSpot[];
 }
 
@@ -172,6 +184,8 @@ export interface ResolvedSkin {
   armCreaseColor: string | null;
   accentColor: string;
   accentSideColor: string;
+  /** Stroke width multiplier resolved from config (default 1.0) */
+  outlineWidth: number;
   contour: CatContourResolved;
   spots: CatSpot[];
 }
@@ -241,20 +255,20 @@ export function resolveCatContour(raw?: Partial<CatSkinConfig> | null): CatConto
 
   return {
     faceShape,
-    headWidth: numOr(raw?.headWidth, 0.78, 1.32, defaultHeadWidth),
+    headWidth: numOr(raw?.headWidth, 0.78, 1.70, defaultHeadWidth),
     jawSquareness: numOr(raw?.jawSquareness, 0.0, 1.0, defaultJawSquareness),
     earShape,
-    earScale: numOr(raw?.earScale, 0.55, 1.55, 1.0),
-    earSpacing: numOr(raw?.earSpacing, 0.70, 1.35, 1.0),
+    earScale: numOr(raw?.earScale, 0.55, 2.40, 1.0),
+    earSpacing: numOr(raw?.earSpacing, 0.70, 1.60, 1.0),
     earTilt: numOr(raw?.earTilt, -0.45, 0.65, 0.0),
     eyeSquint: numOr(raw?.eyeSquint, 0.0, 0.75, 0.0),
-    eyeScale: numOr(raw?.eyeScale, 0.55, 1.45, 1.0),
+    eyeScale: numOr(raw?.eyeScale, 0.55, 2.20, 1.0),
     eyeAspect: numOr(raw?.eyeAspect, 0.60, 1.40, 1.0),
-    eyeSpacing: numOr(raw?.eyeSpacing, 0.72, 1.35, 1.0),
+    eyeSpacing: numOr(raw?.eyeSpacing, 0.72, 1.60, 1.0),
     eyeOffsetY: numOr(raw?.eyeOffsetY, -1.0, 1.0, 0.0),
     eyeTilt: numOr(raw?.eyeTilt, -0.50, 0.50, 0.0),
     pupilShape,
-    pupilScale: numOr(raw?.pupilScale, 0.40, 1.45, 1.0),
+    pupilScale: numOr(raw?.pupilScale, 0.40, 2.20, 1.0),
     noseShape,
     noseScale: numOr(raw?.noseScale, 0.50, 1.80, 1.0),
     noseOffsetY: numOr(raw?.noseOffsetY, -1.0, 1.0, 0.0),
@@ -265,7 +279,9 @@ export function resolveCatContour(raw?: Partial<CatSkinConfig> | null): CatConto
     eyebrowStyle,
     blushAlways: Boolean(raw?.blushAlways),
     blushScale: numOr(raw?.blushScale, 0.50, 1.60, 1.0),
-    bodyChubbiness: numOr(raw?.bodyChubbiness, 0.80, 1.25, 1.0),
+    bodyChubbiness: numOr(raw?.bodyChubbiness, 0.55, 1.25, 1.0),
+    eyeShape: raw?.eyeShape === 'roundrect' ? 'roundrect' : 'ellipse',
+    earLength: numOr(raw?.earLength, 1.0, 3.0, 1.0),
   };
 }
 
@@ -353,6 +369,10 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
         : (!pawIsLight ? 'rgba(216, 218, 222, 0.62)' : null),
     accentColor: raw.accentColor || '#d2f244',
     accentSideColor: raw.accentSideColor || '#8cb014',
+    outlineWidth:
+      typeof raw.outlineWidth === 'number' && Number.isFinite(raw.outlineWidth)
+        ? clampNum(raw.outlineWidth, 0.6, 5.0)
+        : 1.0,
     contour: resolveCatContour(raw),
     spots: Array.isArray(raw.spots) ? raw.spots : [],
   };
@@ -394,12 +414,45 @@ export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
     name: '比格塑',
     emoji: '🐶',
     builtin: true,
-    furColor: '#c99b62',
-    furSecondaryColor: '#fffaf2',
-    outlineColor: '#171313',
-    eyeColorTop: '#171313',
-    eyeColorBottom: '#171313',
+    furColor: '#e0aa6c',
+    furSecondaryColor: '#ca8e50',
+    outlineColor: '#090807',
+    legLineColor: 'rgba(9, 8, 7, 0.72)',
+    bellyBibColor: '#fffdf8',
+    earOuterColor: '#e0aa6c',
+    earInnerColor: '#b9783e',
+    tailColor: '#fffdf8',
+    tailTipColor: '#59473d',
+    eyeColorTop: '#fffdf8',
+    eyeColorBottom: '#fffdf8',
+    pupilColor: '#000000',
+    eyeRimColor: '#090807',
+    eyeCatchlight: false,
+    noseColor: '#000000',
+    mouthColor: '#171313',
+    whiskerColor: 'transparent',
+    armColor: '#fffdf8',
+    pawColor: '#fffdf8',
+    pawOutlineColor: '#090807',
+    armCreaseColor: 'rgba(9, 8, 7, 0.58)',
     accentColor: '#d9a86f',
     accentSideColor: '#9a693a',
+    faceShape: 'wide',
+    headWidth: 1.55,
+    jawSquareness: 0.35,
+    earShape: 'floppy',
+    earScale: 1.35,
+    eyeShape: 'roundrect',
+    eyeScale: 2.20,
+    eyeAspect: 0.96,
+    eyeSpacing: 1.60,
+    pupilShape: 'oval',
+    pupilScale: 1.28,
+    noseShape: 'round',
+    noseScale: 1.4,
+    mouthShape: 'none',
+    whiskerLength: 0,
+    bodyChubbiness: 0.92,
+    outlineWidth: 2.8,
   },
 ];
