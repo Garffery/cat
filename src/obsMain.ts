@@ -6,7 +6,7 @@ import {
 } from './catEngine';
 import { catAudio } from './audio';
 import { AgentCompanionController, type AgentCompanionEvent } from './agentCompanion';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
+import { DEFAULT_BUILTIN_CATS, isRiggedDogSkin, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
 import type { CollarColorId, KuroCatEngine3D } from './catEngine3d';
 
@@ -351,8 +351,9 @@ function applyState(): void {
     : [...DEFAULT_TAIL_KEY_IDS];
   const showBubbles =
     overrideBubbles !== null ? overrideBubbles : currentSettings.showKeyBubbles !== false;
-  const mode: ObsRenderMode =
-    overrideMode || (currentSettings.renderMode === '2d' ? '2d' : '3d');
+  const mode: ObsRenderMode = isRiggedDogSkin(breedId)
+    ? '2d'
+    : overrideMode || (currentSettings.renderMode === '2d' ? '2d' : '3d');
   const collar: CollarColorId =
     overrideCollar ||
     (currentSettings.collarColor === 'red' ||

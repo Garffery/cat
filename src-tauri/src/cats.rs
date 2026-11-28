@@ -558,6 +558,20 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_side_color: Some("#9a693a".to_string()),
             ..Default::default()
         },
+        CatSkinConfig {
+            id: "beagle-left-panting".to_string(),
+            name: "吐舌比格·左向".to_string(),
+            emoji: Some("🐶".to_string()),
+            builtin: true,
+            fur_color: "#dda05f".to_string(),
+            fur_secondary_color: Some("#57483f".to_string()),
+            outline_color: Some("#080706".to_string()),
+            eye_color_top: "#fffafa".to_string(),
+            eye_color_bottom: Some("#fffafa".to_string()),
+            accent_color: Some("#f69b88".to_string()),
+            accent_side_color: Some("#dda05f".to_string()),
+            ..Default::default()
+        },
     ]
 }
 

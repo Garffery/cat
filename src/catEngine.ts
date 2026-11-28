@@ -8,9 +8,10 @@ import {
   resolveKeyByVk,
 } from './keyboardLayout';
 import { catAudio } from './audio';
-import { resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catSkins';
+import { isRiggedDogSkin, resolveCustomSkin, type CatSkinConfig, type ResolvedSkin } from './catSkins';
 import { DaFeiYuRenderer, type DaFeiYuLayout } from './dafeiyuRenderer';
 import { DogRigRenderer, type DogRigPose } from './dogRigRenderer';
+import { PantingDogRigRenderer } from './pantingDogRigRenderer';
 
 export const LOGICAL_W = 420;
 export const LOGICAL_H = 440;
@@ -269,6 +270,11 @@ export class KuroCatEngine {
   private embedded = false;
   private dafeiyu = new DaFeiYuRenderer();
   private dogRig = new DogRigRenderer();
+  private pantingDogRig = new PantingDogRigRenderer();
+
+  private activeDogRig(): DogRigRenderer | PantingDogRigRenderer {
+    return this.customSkin?.id === 'beagle-left-panting' ? this.pantingDogRig : this.dogRig;
+  }
   private catTail = {
     heldVks: new Set<number>(),
     targetX: 320,
@@ -887,7 +893,7 @@ export class KuroCatEngine {
     if (thirdHandBusy) return true;
 
     // Fast dog typing uses the tail as a third hand on every third stroke.
-    if (this.customSkin?.id === 'beagle' && this.rapidDogKeyCount >= 4 &&
+    if (isRiggedDogSkin(this.customSkin?.id) && this.rapidDogKeyCount >= 4 &&
         this.rapidDogKeyCount % 3 === 1) return true;
 
     // 2) Satisfying punctuation flourish: tail slaps Enter / Numpad Enter right after typing a burst!
@@ -933,7 +939,7 @@ export class KuroCatEngine {
   }
 
   public setCatAppearance(breedId: string, skin?: CatSkinConfig | null): void {
-    const wasBeagle = this.customSkin?.id === 'beagle';
+    const previousDogSkin = isRiggedDogSkin(this.customSkin?.id) ? this.customSkin?.id : null;
     if (breedId !== 'dafeiyu' && this.catBreed === 'dafeiyu') {
       this.dafeiyu.releaseSprites();
     }
@@ -952,9 +958,9 @@ export class KuroCatEngine {
       this.customSkin = null;
     }
     this.syncLayoutPositions();
-    if (this.customSkin?.id === 'beagle' && !wasBeagle) {
+    if (isRiggedDogSkin(this.customSkin?.id) && this.customSkin?.id !== previousDogSkin) {
       for (const paw of [this.leftPaw, this.rightPaw]) {
-        paw.pos = this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
+        paw.pos = this.activeDogRig().getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
         paw.target = { ...paw.pos };
       }
     }
@@ -985,12 +991,12 @@ export class KuroCatEngine {
       this.heldKeys.clear();
       this.catTail.heldVks.clear();
       this.catTailHeldAt.clear();
-      this.leftPaw.pos = this.customSkin?.id === 'beagle'
-        ? this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, 'left')
+      this.leftPaw.pos = isRiggedDogSkin(this.customSkin?.id)
+        ? this.activeDogRig().getIdlePaw(this.catCenterX, this.catBaseY, 'left')
         : { x: this.catCenterX - 18, y: this.catBaseY };
       this.leftPaw.target = { ...this.leftPaw.pos };
-      this.rightPaw.pos = this.customSkin?.id === 'beagle'
-        ? this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, 'right')
+      this.rightPaw.pos = isRiggedDogSkin(this.customSkin?.id)
+        ? this.activeDogRig().getIdlePaw(this.catCenterX, this.catBaseY, 'right')
         : { x: this.catCenterX + 18, y: this.catBaseY };
       this.rightPaw.target = { ...this.rightPaw.pos };
     }
@@ -2097,7 +2103,7 @@ export class KuroCatEngine {
       if (chosen.smears.length > 3) chosen.smears.shift();
     }
 
-    if (chosen.mode === 'curled' || chosen.mode === 'idle') {
+    if ((chosen.mode === 'curled' || chosen.mode === 'idle') && this.customSkin?.id !== 'beagle-left-panting') {
       const startPt = this.getLiveCurledPawPos(chosen, 0);
       chosen.pos = { x: startPt.x, y: startPt.y };
       chosen.vel = { x: 0, y: 0 };
@@ -2117,7 +2123,7 @@ export class KuroCatEngine {
     });
 
     const other = chosen.side === 'left' ? this.rightPaw : this.leftPaw;
-    if (other.mode === 'idle' && !activelyMousing) {
+    if (other.mode === 'idle' && !activelyMousing && this.customSkin?.id !== 'beagle-left-panting') {
       other.mode = 'curled';
       other.lastActiveAt = now;
     }
@@ -3450,10 +3456,12 @@ export class KuroCatEngine {
       }
 
       if (paw.mode === 'curled') {
-        paw.target = this.getLiveCurledPawPos(paw, 0);
+        paw.target = this.customSkin?.id === 'beagle-left-panting'
+          ? this.pantingDogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side)
+          : this.getLiveCurledPawPos(paw, 0);
       } else if (paw.mode === 'idle') {
-        if (this.customSkin?.id === 'beagle') {
-          paw.target = this.dogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
+        if (isRiggedDogSkin(this.customSkin?.id)) {
+          paw.target = this.activeDogRig().getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
         } else {
           const baseSp = this.spinePoint(1.0, 0);
           paw.target = { x: baseSp.x + (paw.side === 'left' ? -19 : 19), y: baseSp.y };
@@ -3608,7 +3616,8 @@ export class KuroCatEngine {
       ctx.translate(-pivotX, -pivotY);
     }
 
-    if (this.customSkin?.id === 'beagle') {
+    if (isRiggedDogSkin(this.customSkin?.id)) {
+      const dogRig = this.activeDogRig();
       const pose: DogRigPose = {
         centerX: this.catCenterX,
         baseY: this.catBaseY,
@@ -3620,13 +3629,19 @@ export class KuroCatEngine {
         },
         tail: this.catTail,
       };
-      if (peekP < 0.55) this.dogRig.drawTail(ctx, pose);
-      this.dogRig.drawBody(ctx, pose);
-      this.dogRig.drawArm(ctx, pose, 'left', 'active');
-      this.dogRig.drawArm(ctx, pose, 'right', 'active');
-      this.dogRig.drawHead(ctx, pose);
-      this.dogRig.drawArm(ctx, pose, 'left', 'idle');
-      this.dogRig.drawArm(ctx, pose, 'right', 'idle');
+      if (peekP < 0.55) dogRig.drawTail(ctx, pose);
+      dogRig.drawBody(ctx, pose);
+      dogRig.drawArm(ctx, pose, 'left', 'active');
+      dogRig.drawArm(ctx, pose, 'right', 'active');
+      if (this.customSkin?.id === 'beagle-left-panting') {
+        dogRig.drawArm(ctx, pose, 'left', 'idle');
+        dogRig.drawArm(ctx, pose, 'right', 'idle');
+      }
+      dogRig.drawHead(ctx, pose);
+      if (this.customSkin?.id === 'beagle') {
+        dogRig.drawArm(ctx, pose, 'left', 'idle');
+        dogRig.drawArm(ctx, pose, 'right', 'idle');
+      }
       this.drawCatAliveFx(ctx, performance.now(), breath);
       ctx.restore();
       if (peekP > 0.22) this.drawScreenEdgePeekPaws(ctx, peekP);

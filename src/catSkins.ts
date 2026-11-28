@@ -455,4 +455,31 @@ export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
     bodyChubbiness: 0.92,
     outlineWidth: 2.8,
   },
+  {
+    id: 'beagle-left-panting',
+    name: '吐舌比格·左向',
+    emoji: '🐶',
+    builtin: true,
+    furColor: '#dda05f',
+    furSecondaryColor: '#57483f',
+    outlineColor: '#080706',
+    eyeColorTop: '#fffafa',
+    eyeColorBottom: '#fffafa',
+    pupilColor: '#050505',
+    armColor: '#fffafa',
+    pawColor: '#fffafa',
+    accentColor: '#f69b88',
+    accentSideColor: '#dda05f',
+  },
 ];
+
+export function isRiggedDogSkin(id: string | undefined): boolean {
+  return id === 'beagle' || id === 'beagle-left-panting';
+}
+
+export function withRiggedDogSkins(cats: CatSkinConfig[]): CatSkinConfig[] {
+  const missing = DEFAULT_BUILTIN_CATS.filter(
+    cat => isRiggedDogSkin(cat.id) && !cats.some(existing => existing.id === cat.id),
+  );
+  return missing.length ? [...cats, ...missing] : cats;
+}

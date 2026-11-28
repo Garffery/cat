@@ -11,7 +11,7 @@ import {
 } from './catEngine';
 import { catAudio } from './audio';
 import { AgentCompanionController, type AgentCompanionEvent } from './agentCompanion';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
+import { DEFAULT_BUILTIN_CATS, isRiggedDogSkin, withRiggedDogSkins, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
   resolveKeyByVk,
@@ -329,7 +329,7 @@ function wants3DNow(): boolean {
   return (
     settings.renderMode !== '2d' &&
     settings.catBreed !== 'dafeiyu' &&
-    settings.catBreed !== 'beagle' &&
+    !isRiggedDogSkin(settings.catBreed) &&
     !tailPickerOpen &&
     !isWin7Ulw &&
     !webgl3dUnavailable
@@ -465,10 +465,7 @@ function formatHeaderCatName(cat: CatSkinConfig): string {
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
-  const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-  const visibleCatList = beagle && !catList.some((cat) => cat.id === 'beagle')
-    ? [...catList, beagle]
-    : catList;
+  const visibleCatList = withRiggedDogSkins(catList);
   for (const cat of visibleCatList) {
     const btn = document.createElement('button');
     btn.className = 'breed-pill';
@@ -596,7 +593,7 @@ function syncMenuUI(): void {
   const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
   renderBreedPills();
 
-  const renderMode: DesktopRenderMode = settings.catBreed === 'beagle' || settings.renderMode === '2d' ? '2d' : '3d';
+  const renderMode: DesktopRenderMode = isRiggedDogSkin(settings.catBreed) || settings.renderMode === '2d' ? '2d' : '3d';
   const collarColor: CollarColorId =
     settings.collarColor === 'red' ||
     settings.collarColor === 'blue' ||
@@ -612,11 +609,11 @@ function syncMenuUI(): void {
   });
   const renderModeRowEl = document.getElementById('render-mode-row');
   if (renderModeRowEl) {
-    renderModeRowEl.classList.toggle('hidden', settings.catBreed === 'dafeiyu' || settings.catBreed === 'beagle');
+    renderModeRowEl.classList.toggle('hidden', settings.catBreed === 'dafeiyu' || isRiggedDogSkin(settings.catBreed));
   }
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
-    collarRowEl.classList.toggle('hidden', renderMode === '2d' || settings.catBreed === 'dafeiyu' || settings.catBreed === 'beagle');
+    collarRowEl.classList.toggle('hidden', renderMode === '2d' || settings.catBreed === 'dafeiyu' || isRiggedDogSkin(settings.catBreed));
   }
 
   const headphoneMode: HeadphoneMode =
@@ -1146,10 +1143,7 @@ async function bootstrap(): Promise<void> {
     adminStatus = loadedAdmin;
     lastKnownLockState = settings.clickThroughLocked;
     if (Array.isArray(loadedCats) && loadedCats.length > 0) {
-      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-      catList = loadedCats.some((cat) => cat.id === 'beagle') || !beagle
-        ? loadedCats
-        : [...loadedCats, beagle];
+      catList = withRiggedDogSkins(loadedCats);
     }
     if (loadedVer) {
       appVersion = loadedVer;
@@ -1161,7 +1155,7 @@ async function bootstrap(): Promise<void> {
     const previewBreed = new URLSearchParams(window.location.search).get('breed');
     if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
       settings.catBreed = previewBreed;
-      settings.renderMode = previewBreed === 'beagle' ? '2d' : '3d';
+      settings.renderMode = isRiggedDogSkin(previewBreed) ? '2d' : '3d';
     }
     syncMenuUI();
   } catch (err) {
@@ -1169,7 +1163,7 @@ async function bootstrap(): Promise<void> {
     const previewBreed = new URLSearchParams(window.location.search).get('breed');
     if (previewBreed && catList.some((cat) => cat.id === previewBreed)) {
       settings.catBreed = previewBreed;
-      settings.renderMode = previewBreed === 'beagle' ? '2d' : '3d';
+      settings.renderMode = isRiggedDogSkin(previewBreed) ? '2d' : '3d';
       syncMenuUI();
     }
   }
@@ -1316,10 +1310,7 @@ async function bootstrap(): Promise<void> {
 
   await listen<CatSkinConfig[]>('kuro-cats', (ev) => {
     if (Array.isArray(ev.payload) && ev.payload.length > 0) {
-      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-      catList = ev.payload.some((cat) => cat.id === 'beagle') || !beagle
-        ? ev.payload
-        : [...ev.payload, beagle];
+      catList = withRiggedDogSkins(ev.payload);
       syncMenuUI();
     }
   });
@@ -1866,7 +1857,7 @@ async function bootstrap(): Promise<void> {
 
     const breedAttr = target.dataset.breed;
     if (breedAttr) {
-      void applySettingsPatch(breedAttr === 'beagle' ? { catBreed: breedAttr, renderMode: '2d' } : { catBreed: breedAttr });
+      void applySettingsPatch(isRiggedDogSkin(breedAttr) ? { catBreed: breedAttr, renderMode: '2d' } : { catBreed: breedAttr });
       closeContextMenu();
       return;
     }

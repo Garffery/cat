@@ -1,0 +1,221 @@
+{
+  "name": "beagle-left-panting",
+  "displayName": "吐舌比格·左向",
+  "version": "1.0",
+  "viewBox": [
+    0,
+    0,
+    2048,
+    2048
+  ],
+  "units": "root SVG user units",
+  "sideConvention": "screen-left / screen-right",
+  "artworkTransform": {
+    "scale": 1.5491679273827534,
+    "translate": [
+      0,
+      102.2450832072617
+    ]
+  },
+  "baseLayers": [
+    "base-body",
+    "base-head",
+    "mouth-tongue"
+  ],
+  "arms": {
+    "left": {
+      "layer": "arm-left",
+      "forearm": "forearm-left",
+      "shoulder": [
+        831.903,
+        1189.761
+      ],
+      "wrist": [
+        536.012,
+        1563.11
+      ],
+      "pawTip": [
+        364.054,
+        1597.192
+      ],
+      "poses": {
+        "idle": {
+          "layer": "paw-left-idle",
+          "wrist": [
+            536.012,
+            1563.11
+          ],
+          "pawTip": [
+            364.054,
+            1597.192
+          ]
+        },
+        "mouse": {
+          "layer": "paw-left-mouse",
+          "wrist": [
+            536.012,
+            1563.11
+          ],
+          "pawTip": [
+            388.841,
+            1590.995
+          ]
+        },
+        "keyboard": {
+          "layer": "paw-left-keyboard",
+          "wrist": [
+            536.012,
+            1563.11
+          ],
+          "pawTip": [
+            370.251,
+            1584.799
+          ]
+        }
+      }
+    },
+    "right": {
+      "layer": "arm-right",
+      "forearm": "forearm-right",
+      "shoulder": [
+        1205.253,
+        1191.31
+      ],
+      "wrist": [
+        993.017,
+        1617.331
+      ],
+      "pawTip": [
+        835.002,
+        1643.667
+      ],
+      "poses": {
+        "idle": {
+          "layer": "paw-right-idle",
+          "wrist": [
+            993.017,
+            1617.331
+          ],
+          "pawTip": [
+            835.002,
+            1643.667
+          ]
+        },
+        "mouse": {
+          "layer": "paw-right-mouse",
+          "wrist": [
+            993.017,
+            1617.331
+          ],
+          "pawTip": [
+            845.846,
+            1645.216
+          ]
+        },
+        "keyboard": {
+          "layer": "paw-right-keyboard",
+          "wrist": [
+            993.017,
+            1617.331
+          ],
+          "pawTip": [
+            827.256,
+            1639.02
+          ]
+        }
+      }
+    }
+  },
+  "eyes": {
+    "left": {
+      "whiteLayer": "eye-left-white",
+      "pupilLayer": "eye-left-pupil",
+      "clipPath": "clip-eye-left",
+      "pupilCenter": [
+        584.036,
+        745.15
+      ],
+      "scleraCenter": [
+        664.593,
+        725.011
+      ],
+      "pupilRadius": [
+        44.92586989409985,
+        41.827534039334346
+      ],
+      "movement": "Apply translate(dx/scale,dy/scale) to pupilLayer only; leave clip parent fixed. Clip guarantees pupil stays inside sclera."
+    },
+    "right": {
+      "whiteLayer": "eye-right-white",
+      "pupilLayer": "eye-right-pupil",
+      "clipPath": "clip-eye-right",
+      "pupilCenter": [
+        878.378,
+        746.699
+      ],
+      "scleraCenter": [
+        994.566,
+        726.56
+      ],
+      "pupilRadius": [
+        44.92586989409985,
+        41.827534039334346
+      ],
+      "movement": "Apply translate(dx/scale,dy/scale) to pupilLayer only; leave clip parent fixed. Clip guarantees pupil stays inside sclera."
+    }
+  },
+  "tail": {
+    "idleLayer": "tail-idle",
+    "keyboardLayer": "tail-keyboard",
+    "root": [
+      1626.626,
+      1491.849
+    ],
+    "tip": [
+      1702.536,
+      1098.36
+    ],
+    "spine": [
+      [
+        1626.626,
+        1491.849
+      ],
+      [
+        1728.871,
+        1392.702
+      ],
+      [
+        1744.363,
+        1243.982
+      ],
+      [
+        1702.536,
+        1098.36
+      ]
+    ],
+    "keyboardSpine": [
+      [
+        1626.626,
+        1491.849
+      ],
+      [
+        1735.068,
+        1691.691
+      ],
+      [
+        1437.628,
+        1779.994
+      ],
+      [
+        1031.746,
+        1741.265
+      ]
+    ],
+    "deformation": "Cubic Bezier ribbon; deform silhouette and color segments together. Hidden keyboard layer is an authored reach pose; SVG has no runtime IK.",
+    "segmentIds": [
+      "tail-dark-brown",
+      "tail-silhouette",
+      "tail-white"
+    ]
+  }
+}

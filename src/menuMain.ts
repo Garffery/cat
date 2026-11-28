@@ -2,7 +2,7 @@ import './style.css';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { DEFAULT_TAIL_KEY_IDS, type KeyboardOrientation, type TailKeyMode } from './catEngine';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
+import { DEFAULT_BUILTIN_CATS, isRiggedDogSkin, withRiggedDogSkins, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
 import {
   applyDomTranslations,
@@ -225,10 +225,7 @@ function updateOpacitySliderVisual(opacityVal: number | undefined): void {
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
-  const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-  const visibleCatList = beagle && !catList.some((cat) => cat.id === 'beagle')
-    ? [...catList, beagle]
-    : catList;
+  const visibleCatList = withRiggedDogSkins(catList);
   for (const cat of visibleCatList) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -394,7 +391,7 @@ function syncUI(): void {
   const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
   renderBreedPills();
 
-  const renderMode = settings.renderMode === '2d' ? '2d' : '3d';
+  const renderMode = isRiggedDogSkin(settings.catBreed) || settings.renderMode === '2d' ? '2d' : '3d';
   const collarColor =
     settings.collarColor === 'red' ||
     settings.collarColor === 'blue' ||
@@ -418,11 +415,11 @@ function syncUI(): void {
   }
   const renderModeRowEl = document.getElementById('render-mode-row');
   if (renderModeRowEl) {
-    renderModeRowEl.classList.toggle('hidden', isDafeiyu);
+    renderModeRowEl.classList.toggle('hidden', isDafeiyu || isRiggedDogSkin(settings.catBreed));
   }
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
-    collarRowEl.classList.toggle('hidden', renderMode === '2d' || isDafeiyu);
+    collarRowEl.classList.toggle('hidden', renderMode === '2d' || isDafeiyu || isRiggedDogSkin(settings.catBreed));
   }
 
   const headphoneMode =
@@ -695,7 +692,7 @@ async function bootstrap(): Promise<void> {
 
       const breedAttr = target.dataset.breed;
       if (breedAttr) {
-        void applySettingsPatch({ catBreed: breedAttr });
+        void applySettingsPatch(isRiggedDogSkin(breedAttr) ? { catBreed: breedAttr, renderMode: '2d' } : { catBreed: breedAttr });
         return;
       }
 
@@ -819,10 +816,7 @@ async function bootstrap(): Promise<void> {
     settings = loadedSettings;
     adminStatus = loadedAdmin;
     if (Array.isArray(loadedCats) && loadedCats.length > 0) {
-      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-      catList = loadedCats.some((cat) => cat.id === 'beagle') || !beagle
-        ? loadedCats
-        : [...loadedCats, beagle];
+      catList = withRiggedDogSkins(loadedCats);
     }
     if (ver) {
       currentAppVersion = ver;
@@ -860,6 +854,7 @@ async function bootstrap(): Promise<void> {
       { ...DEFAULT_BUILTIN_CATS[0], id: 'siamese', name: '暹罗猫', emoji: '☕', accentColor: '#c9a679' },
       DEFAULT_BUILTIN_CATS[2],
       DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle')!,
+      DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle-left-panting')!,
     ];
   }
   syncUI();
@@ -950,10 +945,7 @@ async function bootstrap(): Promise<void> {
 
   await listen<CatSkinConfig[]>('kuro-cats', (ev) => {
     if (Array.isArray(ev.payload) && ev.payload.length > 0) {
-      const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-      catList = ev.payload.some((cat) => cat.id === 'beagle') || !beagle
-        ? ev.payload
-        : [...ev.payload, beagle];
+      catList = withRiggedDogSkins(ev.payload);
       syncUI();
     }
   });
@@ -988,10 +980,7 @@ async function bootstrap(): Promise<void> {
       ]);
       settings = latestSettings;
       if (Array.isArray(latestCats) && latestCats.length > 0) {
-        const beagle = DEFAULT_BUILTIN_CATS.find((cat) => cat.id === 'beagle');
-        catList = latestCats.some((cat) => cat.id === 'beagle') || !beagle
-          ? latestCats
-          : [...latestCats, beagle];
+        catList = withRiggedDogSkins(latestCats);
       }
       if (cachedUpd) {
         cachedUpdateInfo = cachedUpd;

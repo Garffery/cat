@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 2048 2048" width="2048" height="2048"><title>吐舌比格·左向 / beagle-left-panting</title><desc>Editable vector rig. Left/right mean screen left/right. All anchors in JSON use root viewBox coordinates. Hidden variants remain in registration.</desc>
+<g id="artwork" transform="translate(0 102.2450832072617) scale(1.5491679273827534)"><defs><clipPath id="clip-body"><path d="M 560 580 C 628 555 764 542 857 548 C 884 612 945 624 979 681 C 1037 752 1074 814 1073 886 C 1075 946 1023 980 953 987 C 868 995 766 961 696 904 C 622 854 565 779 542 705 C 526 651 525 610 560 580 Z"/></clipPath><clipPath id="clip-tail"><path d="M 1023 857 C 1087 843 1105 768 1098 710 C 1093 681 1083 652 1092 639 C 1104 623 1126 653 1137 675 C 1161 725 1157 794 1143 843 C 1128 892 1099 918 1057 936 Z"/></clipPath><clipPath id="clip-eye-left"><path d="M 348 372 C 364 341 413 339 449 344 C 494 348 520 367 516 405 C 512 445 477 462 422 462 C 377 462 342 450 343 411 C 343 396 344 383 348 372 Z"/></clipPath><clipPath id="clip-eye-right"><path d="M 537 370 C 553 340 605 334 651 336 C 708 337 744 357 750 393 C 760 433 732 463 685 469 C 638 474 580 470 554 454 C 531 441 525 398 537 370 Z"/></clipPath></defs>
+<g id="tail-idle" inkscape:groupmode="layer" inkscape:label="01 尾巴 / idle">
+<path id="tail-silhouette" d="M 1023 857 C 1087 843 1105 768 1098 710 C 1093 681 1083 652 1092 639 C 1104 623 1126 653 1137 675 C 1161 725 1157 794 1143 843 C 1128 892 1099 918 1057 936 Z" fill="#db9c59" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#clip-tail)">
+<path id="tail-dark-brown" d="M 1010 829 L 1100 806 C 1092 858 1080 901 1065 947 L 1007 945 Z" fill="#53453c"/>
+<path id="tail-white" d="M 1080 621 L 1156 624 L 1164 773 C 1136 784 1114 777 1095 760 Z" fill="#fffafa"/>
+</g>
+<path d="M 1023 857 C 1087 843 1105 768 1098 710 C 1093 681 1083 652 1092 639 C 1104 623 1126 653 1137 675 C 1161 725 1157 794 1143 843 C 1128 892 1099 918 1057 936 Z" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="base-body" inkscape:groupmode="layer" inkscape:label="02 底图 / 完整身体 无前臂无尾巴">
+<path id="body-solid" d="M 560 580 C 628 555 764 542 857 548 C 884 612 945 624 979 681 C 1037 752 1074 814 1073 886 C 1075 946 1023 980 953 987 C 868 995 766 961 696 904 C 622 854 565 779 542 705 C 526 651 525 610 560 580 Z" fill="#57483f" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g clip-path="url(#clip-body)">
+<path d="M 533 575 C 636 555 727 555 797 571 C 829 623 827 666 855 702 C 888 741 922 735 932 781 C 952 803 987 817 994 855 C 998 892 1027 929 1005 981 L 802 1020 L 517 810 Z" fill="#dda05f"/>
+<path d="M 550 591 C 622 608 704 616 757 594 C 768 649 738 669 744 708 C 750 740 778 755 812 751 C 818 777 853 771 850 811 C 845 852 878 855 891 879 C 910 926 947 927 976 932 C 1007 946 1004 977 978 995 L 730 993 L 521 764 Z" fill="#fffafa"/>
+</g>
+<path d="M 766 922 C 743 927 716 949 714 965 C 708 988 767 984 807 979 L 857 967 L 835 932 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 750 948 Q 738 956 736 972 M 779 950 Q 769 957 767 973" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 878 816 C 845 826 817 853 810 882 C 798 913 820 936 849 944" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 941 934 C 914 922 875 934 859 951 C 842 965 839 981 850 988 C 871 1002 934 990 961 986 C 978 983 986 975 990 968" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 880 953 Q 864 965 866 980 M 905 958 Q 891 966 891 986" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="arm-left" inkscape:groupmode="layer" inkscape:label="03 前臂 / left">
+<path id="forearm-left" d="M 502 694 C 448 773 380 879 320 930 L 348 964 C 414 893 496 794 550 716 Z" fill="#fffafa"/>
+<path d="M 502 694 C 448 773 380 879 320 930 M 348 964 C 414 893 496 794 550 716" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="paw-left-idle" inkscape:groupmode="layer" inkscape:label="手掌 left / idle">
+<path d="M 329 927 C 297 920 270 922 247 937 C 222 953 226 970 243 980 C 263 993 301 993 326 987 C 342 982 350 971 359 956 L 346 940 Z" fill="#fffafa"/>
+<path d="M 329 927 C 297 920 270 922 247 937 C 222 953 226 970 243 980 C 263 993 301 993 326 987 C 342 982 350 971 359 956" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 266 949 Q 249 959 250 975 M 289 956 Q 276 966 277 982" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="paw-left-mouse" inkscape:groupmode="layer" inkscape:label="手掌 left / mouse" style="display:none">
+<g transform="translate(346 943)">
+<path d="M 13 -15 C -1 -46 -45 -52 -71 -33 C -92 -18 -105 9 -91 25 C -77 37 -50 23 -36 22 C -18 36 7 29 15 14 L 26 -4 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -59 -17 Q -75 -4 -75 13 M -36 -12 Q -52 1 -51 19" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="paw-left-keyboard" inkscape:groupmode="layer" inkscape:label="手掌 left / keyboard" style="display:none">
+<g transform="translate(346 943)">
+<path d="M 15 -15 C -12 -26 -44 -24 -67 -16 C -82 -13 -103 2 -107 14 C -110 24 -99 30 -86 24 C -85 39 -67 38 -56 28 C -50 41 -34 36 -24 24 C -5 35 16 20 24 1 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -85 3 L -86 24 M -56 8 L -56 28 M -28 6 L -24 24" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+</g>
+<g id="arm-right" inkscape:groupmode="layer" inkscape:label="03 前臂 / right">
+<path id="forearm-right" d="M 721 698 C 697 769 655 856 609 963 L 651 992 C 698 913 797 771 832 691 Z" fill="#fffafa"/>
+<path d="M 721 698 C 697 769 655 856 609 963 M 651 992 C 698 913 797 771 832 691" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<g id="paw-right-idle" inkscape:groupmode="layer" inkscape:label="手掌 right / idle">
+<path d="M 616 961 C 589 953 564 952 545 968 C 524 985 528 1001 548 1011 C 566 1021 609 1026 633 1018 C 646 1014 651 1000 658 984 L 642 971 Z" fill="#fffafa"/>
+<path d="M 616 961 C 589 953 564 952 545 968 C 524 985 528 1001 548 1011 C 566 1021 609 1026 633 1018 C 646 1014 651 1000 658 984" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 574 980 Q 556 991 558 1007 M 597 987 Q 582 996 584 1016" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="paw-right-mouse" inkscape:groupmode="layer" inkscape:label="手掌 right / mouse" style="display:none">
+<g transform="translate(641 978)">
+<path d="M 13 -15 C -1 -46 -45 -52 -71 -33 C -92 -18 -105 9 -91 25 C -77 37 -50 23 -36 22 C -18 36 7 29 15 14 L 26 -4 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -59 -17 Q -75 -4 -75 13 M -36 -12 Q -52 1 -51 19" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<g id="paw-right-keyboard" inkscape:groupmode="layer" inkscape:label="手掌 right / keyboard" style="display:none">
+<g transform="translate(641 978)">
+<path d="M 15 -15 C -12 -26 -44 -24 -67 -16 C -82 -13 -103 2 -107 14 C -110 24 -99 30 -86 24 C -85 39 -67 38 -56 28 C -50 41 -34 36 -24 24 C -5 35 16 20 24 1 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M -85 3 L -86 24 M -56 8 L -56 28 M -28 6 L -24 24" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+</g>
+<g id="base-head" inkscape:groupmode="layer" inkscape:label="04 底图 / 头与耳">
+<path id="ear-left" d="M 468 197 C 431 176 381 217 348 262 C 302 328 263 399 235 471 C 213 525 219 588 243 624 C 264 653 303 653 331 633 C 355 616 366 588 378 551 L 481 330 Z" fill="#dda05f" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="head-complete" d="M 350 350 C 373 291 392 248 438 216 C 499 174 562 150 643 149 C 727 146 800 175 851 230 C 911 222 964 271 1003 324 C 1040 389 1066 453 1078 512 C 1080 564 1044 612 997 636 C 948 657 908 630 865 530 C 791 579 717 619 637 634 C 570 649 492 631 455 611 C 432 590 456 557 461 545 L 339 506 Z" fill="#dda05f" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="forehead-muzzle" d="M 469 351 C 477 306 489 230 521 206 C 548 187 578 197 588 221 C 598 249 581 298 573 338 C 561 381 555 426 572 454 C 594 478 617 487 644 511 L 556 565 C 478 579 394 586 342 566 C 312 555 308 519 321 491 C 337 463 368 451 401 448 L 461 405 Z" fill="#fffafa"/>
+<path d="M 401 448 C 368 451 337 463 321 491 C 308 519 312 555 342 566 C 394 586 478 579 556 565" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="nose" d="M 389 486 C 357 485 351 504 356 522 C 361 540 394 542 417 535 C 440 530 447 506 433 494 C 423 487 403 486 389 486 Z" fill="#080706"/>
+<path d="M 812 322 C 834 382 842 453 865 530 C 883 594 915 638 967 643" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="eye-left-white" inkscape:groupmode="layer" inkscape:label="05 眼白 / left">
+<path id="sclera-left" d="M 348 372 C 364 341 413 339 449 344 C 494 348 520 367 516 405 C 512 445 477 462 422 462 C 377 462 342 450 343 411 C 343 396 344 383 348 372 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="eye-left-clip" inkscape:groupmode="layer" inkscape:label="06 眼珠裁切容器 / left">
+<g clip-path="url(#clip-eye-left)"><g id="eye-left-pupil"><ellipse cx="377" cy="415" rx="29" ry="27" fill="#050505"/></g></g>
+</g>
+<g id="eye-right-white" inkscape:groupmode="layer" inkscape:label="05 眼白 / right">
+<path id="sclera-right" d="M 537 370 C 553 340 605 334 651 336 C 708 337 744 357 750 393 C 760 433 732 463 685 469 C 638 474 580 470 554 454 C 531 441 525 398 537 370 Z" fill="#fffafa" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="eye-right-clip" inkscape:groupmode="layer" inkscape:label="06 眼珠裁切容器 / right">
+<g clip-path="url(#clip-eye-right)"><g id="eye-right-pupil"><ellipse cx="567" cy="416" rx="29" ry="27" fill="#050505"/></g></g>
+</g>
+<g id="mouth-tongue" inkscape:groupmode="layer" inkscape:label="07 嘴与舌头">
+<path d="M 493 559 C 538 531 606 502 650 519 C 680 530 695 552 687 582 C 682 604 669 613 648 606 C 620 603 607 588 582 582 L 507 590 Z" fill="#f69b88" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 642 601 C 621 568 585 558 557 567 C 509 577 473 616 458 652 C 440 692 466 719 498 717 C 531 717 544 697 549 670 C 555 634 580 608 607 603 Z" fill="#f69b88" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 584 572 C 555 585 527 613 514 642" fill="none" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g id="tail-keyboard" inkscape:groupmode="layer" inkscape:label="08 尾巴伸向键盘 / 隐藏备选" style="display:none">
+<path d="M 1043 904 C 1098 978 1027 1059 914 1056 C 808 1053 740 1030 670 1045 C 652 1049 649 1066 667 1073 C 744 1097 844 1118 944 1106 C 1090 1090 1155 991 1080 888 Z" fill="#dda05f" stroke="#080706" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1043 904 C 1065 935 1065 955 1063 975 L 1110 988 C 1110 955 1100 917 1080 888 Z" fill="#57483f"/>
+<path d="M 755 1038 C 724 1037 694 1040 670 1045 C 652 1049 649 1066 667 1073 C 701 1084 735 1092 769 1098 Z" fill="#fffafa"/>
+</g>
+<g id="anchors" inkscape:groupmode="layer" inkscape:label="09 锚点辅助 / 隐藏" style="display:none">
+<circle id="anchor-left-shoulder" cx="537" cy="702" r="7" fill="#00aaff"/><text x="549" y="702" font-size="16">left:shoulder</text>
+<circle id="anchor-left-wrist" cx="346" cy="943" r="7" fill="#00aaff"/><text x="358" y="943" font-size="16">left:wrist</text>
+<circle id="anchor-left-pawTip" cx="235" cy="965" r="7" fill="#00aaff"/><text x="247" y="965" font-size="16">left:pawTip</text>
+<circle id="anchor-right-shoulder" cx="778" cy="703" r="7" fill="#00aaff"/><text x="790" y="703" font-size="16">right:shoulder</text>
+<circle id="anchor-right-wrist" cx="641" cy="978" r="7" fill="#00aaff"/><text x="653" y="978" font-size="16">right:wrist</text>
+<circle id="anchor-right-pawTip" cx="539" cy="995" r="7" fill="#00aaff"/><text x="551" y="995" font-size="16">right:pawTip</text>
+<circle id="anchor-tail-root" cx="1050" cy="897" r="7" fill="#ff00aa"/>
+<circle id="anchor-tail-tip" cx="1099" cy="643" r="7" fill="#ff00aa"/>
+</g>
+</g></svg>
