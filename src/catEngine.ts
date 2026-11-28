@@ -3350,32 +3350,49 @@ export class KuroCatEngine {
       !heldKey
     ) {
       paw.mode = 'groom';
-      const headPt = this.spinePoint(0.24, 0);
-      const mouthX = headPt.x + this.faceTurnX * 0.55 + sideSign * 14;
-      const mouthY = headPt.y + 20;
-      if (actU < 0.44) {
-        // Phase 1: raise paw to mouth & bob gently while licking
-        const lickBeat = actU > 0.12 ? Math.sin((((actU - 0.12) / 0.32) * 2 % 1) * Math.PI) : 0;
-        paw.target = {
-          x: mouthX,
-          y: mouthY - lickBeat * 5.5,
-        };
-      } else {
-        // Phase 2: lift high over ear & wipe smoothly down across cheek twice!
-        const wp = Math.min(1.999, ((actU - 0.44) / 0.40) * 2);
-        const frac = wp % 1;
-        if (frac < 0.35) {
-          const u = frac / 0.35;
+      if (this.customSkin?.id === 'beagle-left-panting') {
+        const forehead = this.pantingDogRig.getGroomPaw(this.catCenterX, this.catBaseY, paw.side);
+        if (actU < 0.44) {
+          const lickBeat = actU > 0.12 ? Math.sin((((actU - 0.12) / 0.32) * 2 % 1) * Math.PI) : 0;
           paw.target = {
-            x: mouthX + sideSign * 26 * u,
-            y: mouthY - 52 * u,
+            x: forehead.x + sideSign * 5,
+            y: forehead.y + 28 - lickBeat * 5,
           };
         } else {
-          const u = (frac - 0.35) / 0.65;
+          const wipe = Math.min(1.999, ((actU - 0.44) / 0.40) * 2) % 1;
           paw.target = {
-            x: headPt.x + sideSign * (42 - u * 16),
-            y: headPt.y - 34 + u * 50,
+            x: forehead.x + sideSign * (5 + 7 * Math.sin(wipe * Math.PI)),
+            y: forehead.y + 28 - 28 * Math.sin(wipe * Math.PI),
           };
+        }
+      } else {
+        const headPt = this.spinePoint(0.24, 0);
+        const mouthX = headPt.x + this.faceTurnX * 0.55 + sideSign * 14;
+        const mouthY = headPt.y + 20;
+        if (actU < 0.44) {
+          // Phase 1: raise paw to mouth & bob gently while licking
+          const lickBeat = actU > 0.12 ? Math.sin((((actU - 0.12) / 0.32) * 2 % 1) * Math.PI) : 0;
+          paw.target = {
+            x: mouthX,
+            y: mouthY - lickBeat * 5.5,
+          };
+        } else {
+          // Phase 2: lift high over ear & wipe smoothly down across cheek twice!
+          const wp = Math.min(1.999, ((actU - 0.44) / 0.40) * 2);
+          const frac = wp % 1;
+          if (frac < 0.35) {
+            const u = frac / 0.35;
+            paw.target = {
+              x: mouthX + sideSign * 26 * u,
+              y: mouthY - 52 * u,
+            };
+          } else {
+            const u = (frac - 0.35) / 0.65;
+            paw.target = {
+              x: headPt.x + sideSign * (42 - u * 16),
+              y: headPt.y - 34 + u * 50,
+            };
+          }
         }
       }
     } else if (this.stretchAmount > 0.10 && !heldKey && paw.mode !== 'mouse') {
@@ -3646,6 +3663,10 @@ export class KuroCatEngine {
         dogRig.drawArm(ctx, pose, 'right', 'idle');
       }
       dogRig.drawHead(ctx, pose);
+      if (this.customSkin?.id === 'beagle-left-panting') {
+        this.pantingDogRig.drawArm(ctx, pose, 'left', 'front');
+        this.pantingDogRig.drawArm(ctx, pose, 'right', 'front');
+      }
       if (this.customSkin?.id === 'beagle') {
         dogRig.drawArm(ctx, pose, 'left', 'idle');
         dogRig.drawArm(ctx, pose, 'right', 'idle');

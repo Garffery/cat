@@ -19,7 +19,7 @@ const rig = JSON.parse(artworkJson) as {
     poses: Record<PawPose, { wrist: [number, number]; pawTip: [number, number] }>;
   }>;
   tail: { root: [number, number] };
-  eyes: Record<Side, { clipPath: string }>;
+  eyes: Record<Side, { clipPath: string; scleraCenter: [number, number] }>;
 };
 
 function imageFor(svg: SVGSVGElement): HTMLImageElement {
@@ -144,6 +144,12 @@ export class PantingDogRigRenderer {
     return this.point(origin, rig.arms[side].pawTip);
   }
 
+  getGroomPaw(centerX: number, baseY: number, side: Side): Point {
+    const origin = this.origin({ centerX, baseY });
+    const eye = this.point(origin, rig.eyes[side].scleraCenter);
+    return { x: eye.x, y: eye.y - 22 };
+  }
+
   drawTail(ctx: CanvasRenderingContext2D, pose: DogRigPose): void {
     const origin = this.origin(pose);
     const reach = Math.max(0, Math.min(1, pose.tail.reach));
@@ -220,7 +226,7 @@ export class PantingDogRigRenderer {
     ctx.restore();
   }
 
-  drawArm(ctx: CanvasRenderingContext2D, pose: DogRigPose, side: Side, phase: 'active' | 'idle'): void {
+  drawArm(ctx: CanvasRenderingContext2D, pose: DogRigPose, side: Side, phase: 'active' | 'idle' | 'front'): void {
     const origin = this.origin(pose);
     const paw = pose.paws[side];
     const idle = Math.max(0, Math.min(1, paw.idleWeight));
@@ -230,6 +236,7 @@ export class PantingDogRigRenderer {
       this.drawLayer(ctx, this.idleArms[side], origin, (dragged ? 1 : idle) * activeDog);
       return;
     }
+    if ((phase === 'front') !== (paw.mode === 'groom')) return;
     if (dragged) return;
     const active = (1 - idle) * activeDog;
     if (active < 0.005) return;
