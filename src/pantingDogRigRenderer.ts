@@ -1,5 +1,7 @@
 import artworkSvg from './assets/beagle-left-panting/rig.svg?raw';
 import artworkJson from './assets/beagle-left-panting/rig.json?raw';
+import werIdleUrl from './assets/beagle-left-panting/wer-idle.svg';
+import werLoopUrl from './assets/beagle-left-panting/wer-loop.png';
 import type { DogRigPose } from './dogRigRenderer';
 
 type Side = 'left' | 'right';
@@ -35,6 +37,9 @@ export class PantingDogRigRenderer {
   private readonly activePaws: Record<Side, Record<'mouse' | 'keyboard', HTMLImageElement>>;
   private readonly pupils: Record<Side, HTMLImageElement>;
   private readonly eyeClips: Record<Side, Path2D>;
+  private werIdle: HTMLImageElement | null = null;
+  private werLoop: HTMLImageElement | null = null;
+  private werCycleStartedAt: number | null = null;
 
   constructor() {
     const source = new DOMParser().parseFromString(artworkSvg, 'image/svg+xml').documentElement;
@@ -75,6 +80,47 @@ export class PantingDogRigRenderer {
       left: new Path2D(source.querySelector(`#${rig.eyes.left.clipPath} path`)?.getAttribute('d') ?? ''),
       right: new Path2D(source.querySelector(`#${rig.eyes.right.clipPath} path`)?.getAttribute('d') ?? ''),
     };
+
+    const werImage = new Image();
+    werImage.onload = () => { this.werIdle = werImage; };
+    werImage.src = werIdleUrl;
+    const loopImage = new Image();
+    loopImage.onload = () => { this.werLoop = loopImage; };
+    loopImage.src = werLoopUrl;
+  }
+
+  private idleMix(pose: DogRigPose): number {
+    if (!this.werIdle && !this.werLoop) return 0;
+    const paws = Math.min(pose.paws.left.idleWeight, pose.paws.right.idleWeight);
+    return Math.max(0, Math.min(1, paws * (1 - pose.tail.reach)));
+  }
+
+  drawWerIdle(ctx: CanvasRenderingContext2D, pose: DogRigPose): void {
+    if (!this.werIdle && !this.werLoop) return;
+    const alpha = this.idleMix(pose);
+    if (alpha < 0.005) {
+      this.werCycleStartedAt = null;
+      return;
+    }
+    const origin = this.origin(pose);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    if (this.werLoop) {
+      const now = performance.now();
+      if (alpha < 0.95) this.werCycleStartedAt = null;
+      else this.werCycleStartedAt ??= now;
+      const frame = this.werCycleStartedAt === null
+        ? 0
+        : Math.floor((now - this.werCycleStartedAt) / 85) % 17;
+      ctx.drawImage(
+        this.werLoop,
+        (frame % 6) * 298 + 20, Math.floor(frame / 6) * 286 + 40, 268, 240,
+        origin.x + 25, origin.y + 34, 196, 176,
+      );
+    } else if (this.werIdle) {
+      ctx.drawImage(this.werIdle, origin.x + 25, origin.y + 42, 196, 166);
+    }
+    ctx.restore();
   }
 
   private origin(pose: Pick<DogRigPose, 'centerX' | 'baseY'>): Point {
@@ -101,7 +147,8 @@ export class PantingDogRigRenderer {
   drawTail(ctx: CanvasRenderingContext2D, pose: DogRigPose): void {
     const origin = this.origin(pose);
     const reach = Math.max(0, Math.min(1, pose.tail.reach));
-    this.drawLayer(ctx, this.tailIdle, origin, 1 - reach);
+    const active = 1 - this.idleMix(pose);
+    this.drawLayer(ctx, this.tailIdle, origin, (1 - reach) * active);
     if (reach < 0.005) return;
     const root = this.point(origin, rig.tail.root);
     const tip = { x: pose.tail.tipX, y: pose.tail.tipY - pose.tail.hover };
@@ -127,7 +174,7 @@ export class PantingDogRigRenderer {
     opposite.reverse().forEach(p => path.lineTo(p.x, p.y));
     path.closePath();
     ctx.save();
-    ctx.globalAlpha *= reach;
+    ctx.globalAlpha *= reach * active;
     const color = ctx.createLinearGradient(root.x, root.y, tip.x, tip.y);
     color.addColorStop(0, '#57483f');
     color.addColorStop(0.3, '#dda05f');
@@ -144,11 +191,13 @@ export class PantingDogRigRenderer {
   }
 
   drawBody(ctx: CanvasRenderingContext2D, pose: DogRigPose): void {
-    this.drawLayer(ctx, this.body, this.origin(pose));
+    this.drawLayer(ctx, this.body, this.origin(pose), 1 - this.idleMix(pose));
   }
 
   drawHead(ctx: CanvasRenderingContext2D, pose: DogRigPose): void {
     const origin = this.origin(pose);
+    ctx.save();
+    ctx.globalAlpha *= 1 - this.idleMix(pose);
     this.drawLayer(ctx, this.head, origin);
     for (const side of ['left', 'right'] as const) {
       const pupil = this.pupils[side];
@@ -168,17 +217,21 @@ export class PantingDogRigRenderer {
       ctx.drawImage(pupil, origin.x + dx, origin.y + dy, SIZE * SCALE, SIZE * SCALE);
       ctx.restore();
     }
+    ctx.restore();
   }
 
   drawArm(ctx: CanvasRenderingContext2D, pose: DogRigPose, side: Side, phase: 'active' | 'idle'): void {
     const origin = this.origin(pose);
     const paw = pose.paws[side];
     const idle = Math.max(0, Math.min(1, paw.idleWeight));
+    const activeDog = 1 - this.idleMix(pose);
+    const dragged = paw.mode === 'scruff';
     if (phase === 'idle') {
-      this.drawLayer(ctx, this.idleArms[side], origin, idle);
+      this.drawLayer(ctx, this.idleArms[side], origin, (dragged ? 1 : idle) * activeDog);
       return;
     }
-    const active = 1 - idle;
+    if (dragged) return;
+    const active = (1 - idle) * activeDog;
     if (active < 0.005) return;
     const kind = paw.mode === 'mouse' ? 'mouse' : 'keyboard';
     const anchors = rig.arms[side];

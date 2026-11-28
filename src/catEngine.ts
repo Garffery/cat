@@ -3399,6 +3399,14 @@ export class KuroCatEngine {
       if (press > 0.72) {
         paw.impactSquash = Math.max(paw.impactSquash, press * 0.55);
       }
+    } else if (paw.mode === 'scruff' && this.customSkin?.id === 'beagle-left-panting') {
+      // The dog shows its authored forearms while lifted. Park the internal paw
+      // at that same tip before the drag ends so it cannot flash a short arm.
+      paw.mode = 'idle';
+      paw.pos = this.pantingDogRig.getIdlePaw(this.catCenterX, this.catBaseY, paw.side);
+      paw.target = { ...paw.pos };
+      paw.idleWeight = 1;
+      paw.curlWeight = 0;
     } else if (
       paw.mode === 'scruff' ||
       paw.mode === 'peek' ||
@@ -3641,6 +3649,9 @@ export class KuroCatEngine {
       if (this.customSkin?.id === 'beagle') {
         dogRig.drawArm(ctx, pose, 'left', 'idle');
         dogRig.drawArm(ctx, pose, 'right', 'idle');
+      }
+      if (this.customSkin?.id === 'beagle-left-panting') {
+        this.pantingDogRig.drawWerIdle(ctx, pose);
       }
       this.drawCatAliveFx(ctx, performance.now(), breath);
       ctx.restore();

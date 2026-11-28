@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="1045" height="865" viewBox="35 168 1045 865">
+  <title>Wer wer dog idle pose</title>
+  <desc>Transparent idle dog sprite; all artwork remains editable vector paths.</desc>
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="0.8" y2="1">
+      <stop stop-color="#ddbf8d" />
+      <stop offset="1" stop-color="#e99a4c" />
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#fffdf5" />
+      <stop offset="0.8" stop-color="#fffef8" />
+      <stop offset="1" stop-color="#d3c4a6" />
+    </linearGradient>
+    <clipPath id="clip-eye-left-white">
+      <path d="M178 327C192 296 225 257 262 243C296 230 345 235 366 251C387 270 391 317 375 347Q350 384 302 380C249 375 211 358 178 343Z" />
+    </clipPath>
+    <clipPath id="clip-eye-right-white">
+      <path d="M407 391C415 353 441 307 477 298C519 282 570 309 598 343C623 373 632 419 624 457C605 486 574 496 542 491C493 486 449 465 413 435Q397 425 407 391Z" />
+    </clipPath>
+  </defs>
+  <g id="dog" stroke="#180e0b" stroke-width="17" stroke-linejoin="round" stroke-linecap="round">
+    <g id="tail" inkscape:groupmode="layer" inkscape:label="尾巴">
+      <path d="M626 885C710 889 768 889 814 878Q852 865 856 889Q860 926 822 944C759 972 703 981 632 962Z" fill="#d4ac73" />
+      <path d="M637 890L691 894L696 962L638 963Z" fill="#74675a" stroke="none" />
+      <path d="M763 895Q810 889 846 888Q853 918 816 936L796 944Z" fill="#fffef5" stroke="none" />
+    </g>
+    <g id="body" inkscape:groupmode="layer" inkscape:label="身体与小手">
+      <path d="M204 704C177 722 137 745 116 778C100 799 92 835 111 854Q126 872 145 852L213 788C230 840 235 917 254 993Q259 1027 287 1013L326 997L332 972Q443 977 568 969L581 1003Q594 1022 629 1008Q647 1004 645 982L646 779Q680 782 711 819Q737 851 755 819C773 781 729 736 681 715L618 679Z" fill="url(#white)" />
+      <path d="M616 771Q631 765 648 780L640 981Q620 991 607 973Z" fill="#be967b" stroke="none" />
+    </g>
+    <g id="head" inkscape:groupmode="layer" inkscape:label="头部与垂耳">
+      <path d="M88 326C137 254 206 207 287 180Q309 172 323 195L340 222L215 343Z" fill="#d8b68f" />
+      <path d="M74 380C118 284 252 197 370 197C501 184 638 259 704 357Q744 329 783 359C875 394 960 470 1016 542C1062 590 1081 629 1067 678C1052 728 1004 761 951 765C869 773 806 717 750 658Q696 611 674 568Q660 639 625 682C566 703 490 718 389 715L190 720Q137 756 93 700C46 639 47 550 53 484Z" fill="url(#fur)" />
+      <path d="M427 206Q460 209 494 227L457 317Q432 357 433 402C444 449 450 506 424 578L404 608L384 489L307 432L127 405L112 367Q143 329 182 317L252 333L338 315Z" fill="url(#white)" stroke="none" />
+      <path d="M83 319C48 325 32 355 47 383C62 410 113 419 160 425L243 435" fill="url(#fur)" />
+      <path d="M131 347Q146 332 168 348L209 381Q182 414 133 400Q102 385 131 347Z" fill="#fffdf4" stroke="none" />
+      <path d="M147 361Q164 349 186 365Q208 377 197 392Q183 404 163 391Q145 383 147 361Z" fill="#160d0b" stroke="none" />
+    </g>
+    <g id="eyes" inkscape:groupmode="layer" inkscape:label="仰望的眼睛">
+      <g id="eye-left-white" inkscape:groupmode="layer" inkscape:label="eye-left-white">
+        <path d="M178 327C192 296 225 257 262 243C296 230 345 235 366 251C387 270 391 317 375 347Q350 384 302 380C249 375 211 358 178 343Z" fill="#fffaf4" />
+      </g>
+      <g id="eye-left-pupil-clip" clip-path="url(#clip-eye-left-white)">
+        <g id="eye-left-pupil" inkscape:groupmode="layer" inkscape:label="eye-left-pupil">
+          <path d="M237 258Q291 231 351 250C362 276 345 307 318 320Q282 338 250 313Q230 295 237 258Z" fill="#130c0a" stroke="none" />
+        </g>
+      </g>
+      <g id="eye-right-white" inkscape:groupmode="layer" inkscape:label="eye-right-white">
+        <path d="M407 391C415 353 441 307 477 298C519 282 570 309 598 343C623 373 632 419 624 457C605 486 574 496 542 491C493 486 449 465 413 435Q397 425 407 391Z" fill="#fffaf4" />
+      </g>
+      <g id="eye-right-pupil-clip" clip-path="url(#clip-eye-right-white)">
+        <g id="eye-right-pupil" inkscape:groupmode="layer" inkscape:label="eye-right-pupil">
+          <path d="M477 311C514 288 564 320 588 349Q610 374 603 394C562 412 498 397 458 375Q457 341 477 311Z" fill="#130c0a" stroke="none" />
+        </g>
+      </g>
+    </g>
+    <g id="mouth" inkscape:groupmode="layer" inkscape:label="张嘴与卷舌">
+      <path d="M174 425C244 434 297 428 340 449C379 467 393 500 391 547C392 606 373 646 341 657Q285 681 202 654L160 619L175 566Z" fill="#211210" />
+      <path d="M165 516C201 505 231 522 268 547C304 571 333 606 328 643Q294 663 245 647L219 609Q231 576 207 578C180 589 146 603 123 582Q104 563 123 542Q139 521 165 516Z" fill="#f58e8c" />
+      <path d="M199 642C176 627 159 635 147 654Q132 681 161 694L189 714C281 723 440 723 547 684" fill="url(#fur)" />
+    </g>
+  </g>
+</svg>
